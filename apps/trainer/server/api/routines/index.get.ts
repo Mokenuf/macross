@@ -29,16 +29,17 @@ export default defineEventHandler(async (event): Promise<BaseResponse<Routine>> 
     .from('routines')
     .select('*, client:clients!client_id(id, full_name, nano_id)', { count: 'exact' })
     .is('deleted_at', null)
-    .eq('is_template', false)
+    .eq('is_template', queryParams.template)
     .order(sortColumnMap[queryParams.sort] ?? 'created_at', {
       ascending: queryParams.order === 'asc',
     })
     .range(from, to)
 
   // Activar/desactivar es un toggle sobre `active` (NO soft-delete): el status mapea a esa columna.
-  if (queryParams.status === 'active') {
+  // Un template no tiene estado ni cliente (siempre inactivo): el default `status=active` lo vaciaría.
+  if (!queryParams.template && queryParams.status === 'active') {
     supabaseQuery = supabaseQuery.eq('active', true)
-  } else if (queryParams.status === 'inactive') {
+  } else if (!queryParams.template && queryParams.status === 'inactive') {
     supabaseQuery = supabaseQuery.eq('active', false)
   }
 
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event): Promise<BaseResponse<Routine>> 
   if (caller.role === 'trainer') {
     supabaseQuery = supabaseQuery.eq('trainer_id', user.sub)
   }
-  if (queryParams.clientId) {
+  if (queryParams.clientId && !queryParams.template) {
     supabaseQuery = supabaseQuery.eq('client_id', queryParams.clientId)
   }
 
@@ -65,14 +66,16 @@ export default defineEventHandler(async (event): Promise<BaseResponse<Routine>> 
 
   const rows = z.array(routineSchema).parse(toCamelCase<Routine[]>(data ?? []))
 
-  // Total activo del scope del rol, ignorando search/status/clientId: subtítulo estable.
-  const scopedCount = () =>
-    client
+  // Total activo del scope del rol, ignorando search/status/clientId: subtítulo estable. En templates
+  // cuenta todos.
+  const scopedCount = () => {
+    const query = client
       .from('routines')
       .select('*', { count: 'exact', head: true })
       .is('deleted_at', null)
-      .eq('is_template', false)
-      .eq('active', true)
+      .eq('is_template', queryParams.template)
+    return queryParams.template ? query : query.eq('active', true)
+  }
   const activeQuery =
     caller.role === 'trainer' ? scopedCount().eq('trainer_id', user.sub) : scopedCount()
   const { count: activeCount } = await activeQuery

@@ -40,6 +40,11 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     to: '/routines',
   },
   {
+    label: t('nav.templates'),
+    icon: 'i-lucide-layout-template',
+    to: '/templates',
+  },
+  {
     label: t('nav.catalog'),
     type: 'label',
   },

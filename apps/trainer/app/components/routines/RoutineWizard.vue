@@ -17,13 +17,15 @@ interface RoutineWizardProps {
   routine?: Routine
   // Fase a copiar ya cargada (el "Duplicar" del detalle): el wizard arranca sembrado con ella.
   source?: Routine
+  // Arma un template: sin cliente ni "Activar" (el server lo impone igual).
+  template?: boolean
 }
 
 interface RoutineWizardEmits {
   submit: [UpdateRoutine]
 }
 
-const { loading = false, routine, source } = defineProps<RoutineWizardProps>()
+const { loading = false, routine, source, template = false } = defineProps<RoutineWizardProps>()
 const emit = defineEmits<RoutineWizardEmits>()
 
 const { t } = useI18n()
@@ -87,7 +89,7 @@ const exercises = computed(() => exercisesData.value?.rows ?? [])
 const steps = computed(() => {
   const all = [
     { title: t('routines.wizard.step1'), icon: 'i-lucide-flag', value: 0 },
-    { title: t('routines.wizard.step2'), icon: 'i-lucide-clipboard-list', value: 1 },
+    { title: scopedT('wizard.step2'), icon: 'i-lucide-clipboard-list', value: 1 },
     { title: t('routines.wizard.step3'), icon: 'i-lucide-dumbbell', value: 2 },
   ]
   // En edición no hay "punto de partida": se entra directo a datos + builder.
@@ -123,7 +125,9 @@ const startValid = computed(
   () => startMode.value === 'new' || (!!copySource.value && !loadingSource.value),
 )
 
-const step1Valid = computed(() => state.name.trim().length > 0 && state.clientId.length > 0)
+const step1Valid = computed(
+  () => state.name.trim().length > 0 && (template || state.clientId.length > 0),
+)
 
 const nextDisabled = computed(
   () =>
@@ -160,7 +164,13 @@ function blankState(): RoutineBuilderState {
 }
 
 function copyOf(r: Routine) {
-  return copyFromRoutine(r, t('routines.wizard.copyName', { name: r.name }))
+  const copy = copyFromRoutine(r, t('routines.wizard.copyName', { name: r.name }))
+  return template ? { ...copy, clientId: '', activate: false } : copy
+}
+
+// Los textos que cambian entre fase y template tienen la misma key en los dos namespaces.
+function scopedT(key: string) {
+  return t(`${template ? 'templates' : 'routines'}.${key}`)
 }
 
 function initialState(): RoutineBuilderState {
@@ -267,12 +277,12 @@ function moveBlock(from: number, to: number) {
 function submit() {
   const payload: UpdateRoutine = {
     name: state.name.trim(),
-    clientId: state.clientId || undefined,
+    clientId: template ? undefined : state.clientId || undefined,
     daysPerWeek: state.days.length,
     weeks: state.weeks,
     notes: state.notes.trim() || undefined,
-    isTemplate: false,
-    activate: state.activate,
+    isTemplate: template,
+    activate: !template && state.activate,
     days: state.days.map(d => ({
       id: d.id,
       label: d.label.trim() || undefined,
@@ -316,7 +326,7 @@ function submit() {
 // Activar desactiva la fase vigente del cliente (una activa por cliente): que el reemplazo no pase
 // en silencio. Si el chequeo falla se guarda igual: el server aplica la misma regla.
 async function save() {
-  if (isEdit.value || !state.activate || !state.clientId) return submit()
+  if (isEdit.value || template || !state.activate || !state.clientId) return submit()
 
   checkingActive.value = true
   try {
@@ -362,7 +372,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
     />
 
     <div v-if="currentStep === 0" class="space-y-4">
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div class="grid gap-3" :class="template ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
         <button
           v-for="card in START_CARDS"
           :key="card.mode"
@@ -382,14 +392,15 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
             :class="startMode === card.mode && 'text-primary'"
           />
           <span class="font-semibold" :class="startMode === card.mode && 'text-highlighted'">{{
-            t(`routines.wizard.startCards.${card.mode}.title`)
+            scopedT(`wizard.startCards.${card.mode}.title`)
           }}</span>
           <span class="text-muted text-sm">{{
-            t(`routines.wizard.startCards.${card.mode}.description`)
+            scopedT(`wizard.startCards.${card.mode}.description`)
           }}</span>
         </button>
         <!-- Crear desde template todavía no está disponible -->
         <div
+          v-if="!template"
           class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
         >
           <UIcon name="i-lucide-layout-template" class="size-5" />
@@ -410,7 +421,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       <UFormField
         v-if="startMode === 'copy'"
         :label="t('routines.wizard.copySource')"
-        :description="t('routines.wizard.copySourceHint')"
+        :description="scopedT('wizard.copySourceHint')"
       >
         <USelectMenu
           :model-value="copySource"
@@ -428,7 +439,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
     </div>
 
     <div v-else-if="currentStep === 1" class="grid gap-4 sm:grid-cols-2">
-      <UFormField :label="t('routines.form.client')" class="sm:col-span-2">
+      <UFormField v-if="!template" :label="t('routines.form.client')" class="sm:col-span-2">
         <USelectMenu
           v-model="selectedClient"
           :items="clients"
@@ -439,16 +450,16 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
         />
       </UFormField>
       <USwitch
-        v-if="!isEdit"
+        v-if="!isEdit && !template"
         v-model="state.activate"
         :label="t('routines.wizard.activate')"
         :description="t('routines.wizard.activateHint')"
         class="sm:col-span-2"
       />
-      <UFormField :label="t('routines.form.name')" class="sm:col-span-2">
+      <UFormField :label="scopedT('form.name')" class="sm:col-span-2">
         <UInput
           v-model="state.name"
-          :placeholder="t('routines.form.namePlaceholder')"
+          :placeholder="scopedT('form.namePlaceholder')"
           class="w-full"
         />
       </UFormField>
@@ -481,7 +492,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       <UFormField :label="t('routines.form.notes')" class="sm:col-span-2">
         <UTextarea
           v-model="state.notes"
-          :placeholder="t('routines.form.notesPlaceholder')"
+          :placeholder="scopedT('form.notesPlaceholder')"
           class="w-full"
         />
       </UFormField>
@@ -598,7 +609,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
         :label="t('routines.wizard.cancel')"
         color="neutral"
         variant="ghost"
-        to="/routines"
+        :to="template ? '/templates' : '/routines'"
       />
       <UButton
         v-else

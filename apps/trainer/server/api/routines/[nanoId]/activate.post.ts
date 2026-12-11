@@ -16,6 +16,7 @@ export default defineEventHandler(async (event): Promise<Routine> => {
     .from('routines')
     .select('id, client_id')
     .eq('nano_id', nanoId)
+    .eq('is_template', false)
     .is('deleted_at', null)
     .single()
 

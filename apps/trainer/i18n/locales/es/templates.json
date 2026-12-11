@@ -1,0 +1,49 @@
+{
+  "templates": {
+    "title": "Plantillas",
+    "count": "{count} plantillas",
+    "search": "Buscar plantilla...",
+    "add": {
+      "title": "Nueva plantilla",
+      "heading": "Nueva plantilla"
+    },
+    "edit": {
+      "title": "Editar plantilla"
+    },
+    "columns": {
+      "name": "Plantilla",
+      "structure": "Estructura",
+      "createdAt": "Creada"
+    },
+    "actions": {
+      "duplicate": "Duplicar"
+    },
+    "wizard": {
+      "step2": "Datos de la plantilla",
+      "startCards": {
+        "new": {
+          "title": "Nueva plantilla",
+          "description": "Plantilla vacía. Armás los días y ejercicios a mano."
+        },
+        "copy": {
+          "title": "Copiar de una fase",
+          "description": "Partís de la fase de un cliente y la volvés reutilizable."
+        }
+      },
+      "copySourceHint": "Se copian los días, bloques y prescripciones de las 4 semanas. El cliente y su progreso no se copian."
+    },
+    "form": {
+      "name": "Nombre de la plantilla",
+      "namePlaceholder": "Hipertrofia · 4 días",
+      "notesPlaceholder": "Para quién sirve, objetivo, observaciones…"
+    },
+    "toasts": {
+      "created": "Plantilla creada",
+      "createError": "No se pudo crear la plantilla",
+      "updated": "Plantilla actualizada",
+      "updateError": "No se pudo actualizar la plantilla",
+      "deleted": "Plantilla eliminada",
+      "deleteError": "No se pudo eliminar la plantilla"
+    }
+  }
+}

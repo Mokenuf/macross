@@ -76,6 +76,14 @@ async function confirmToggle() {
               @click="openToggleModal"
             />
             <UButton
+              :label="t('routines.actions.saveAsTemplate')"
+              icon="i-lucide-layout-template"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              :to="`/templates/add?from=${routine.nanoId}`"
+            />
+            <UButton
               :label="t('routines.actions.duplicate')"
               icon="i-lucide-copy"
               color="neutral"
