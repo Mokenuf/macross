@@ -11,6 +11,8 @@ export default defineEventHandler(async (event): Promise<Routine> => {
   const client = await serverSupabaseClient(event)
 
   const routineId = crypto.randomUUID()
+  // Un template no tiene cliente ni se activa: lo impone el server, no el wizard.
+  const clientId = body.isTemplate ? null : (body.clientId ?? null)
 
   const { dayRows, blockRows, blockSchemeRows, slotRows, schemeRows } = buildRoutineTree(
     body,
@@ -24,7 +26,7 @@ export default defineEventHandler(async (event): Promise<Routine> => {
     .insert({
       id: routineId,
       trainer_id: user.sub,
-      client_id: body.clientId ?? null,
+      client_id: clientId,
       name: body.name,
       days_per_week: body.daysPerWeek,
       weeks: body.weeks,
@@ -66,11 +68,11 @@ export default defineEventHandler(async (event): Promise<Routine> => {
   if (schemesError) await abort(schemesError.message ?? 'Error al crear la prescripción')
 
   // Activar: desactivar las demás del cliente primero (respeta el índice único), luego activar esta.
-  if (body.activate && body.clientId) {
+  if (body.activate && clientId) {
     const { error: deactivateError } = await client
       .from('routines')
       .update({ active: false })
-      .eq('client_id', body.clientId)
+      .eq('client_id', clientId)
       .eq('active', true)
       .is('deleted_at', null)
     if (deactivateError)

@@ -75,14 +75,21 @@ async function confirmToggle() {
               size="sm"
               @click="openToggleModal"
             />
-            <!-- Duplicar (copiar rutina / desde template) todavía no está disponible. -->
+            <UButton
+              :label="t('routines.actions.saveAsTemplate')"
+              icon="i-lucide-layout-template"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              :to="`/templates/add?from=${routine.nanoId}`"
+            />
             <UButton
               :label="t('routines.actions.duplicate')"
               icon="i-lucide-copy"
               color="neutral"
               variant="ghost"
               size="sm"
-              disabled
+              :to="`/routines/add?from=${routine.nanoId}`"
             />
             <UButton
               :label="t('common.actions.edit')"

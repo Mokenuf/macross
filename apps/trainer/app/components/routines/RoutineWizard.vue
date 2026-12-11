@@ -4,27 +4,33 @@ import {
   type Client,
   type Exercise,
   type Routine,
-  type RoutineBlock,
-  type RoutineExercise,
   type UpdateRoutine,
 } from '@macross/shared'
 import { insertNodeAt, removeNode, useSortable } from '@vueuse/integrations/useSortable'
 
-import type { BuilderBlockScheme, BuilderDay, BuilderScheme, RoutineBuilderState } from './types'
+import type { BuilderDay, RoutineBuilderState } from './types'
+
+type StartMode = 'new' | 'copy' | 'template'
 
 interface RoutineWizardProps {
   loading?: boolean
   routine?: Routine
+  // Fase o template ya cargado ("Duplicar", "Crear fase"): el wizard arranca sembrado con él.
+  source?: Routine
+  // Arma un template: sin cliente ni "Activar" (el server lo impone igual).
+  template?: boolean
 }
 
 interface RoutineWizardEmits {
   submit: [UpdateRoutine]
 }
 
-const { loading = false, routine } = defineProps<RoutineWizardProps>()
+const { loading = false, routine, source, template = false } = defineProps<RoutineWizardProps>()
 const emit = defineEmits<RoutineWizardEmits>()
 
+const { frequencyOptions } = useRoutineOptions()
 const { t } = useI18n()
+const toast = useToast()
 
 const MAX_DAYS = 7
 const DEFAULT_DAYS = 3
@@ -41,22 +47,50 @@ const hasWorkouts = computed(() =>
     .some(scheme => (scheme.trainedSets ?? 0) > 0),
 )
 
-const currentStep = ref(routine ? 1 : 0)
+const currentStep = ref(routine || source ? 1 : 0)
 const activeDay = ref(0)
+const activeRoutine = ref<Routine>()
 const blocksEl = ref<HTMLElement | null>(null)
+const checkingActive = ref(false)
+const copySource = ref<Routine | undefined>(source)
+const loadingSource = ref(false)
+const replaceModalOpen = ref(false)
+const startMode = ref<StartMode>(initialStartMode())
+const templateDays = ref('')
 
-const state = reactive<RoutineBuilderState>(
-  routine
-    ? seedFromRoutine(routine)
-    : {
-        name: '',
-        clientId: '',
-        weeks: 4,
-        notes: '',
-        activate: true,
-        days: Array.from({ length: DEFAULT_DAYS }, makeDay),
-      },
+const state = reactive<RoutineBuilderState>(initialState())
+
+const { data: sourcesData, pending: sourcesPending } = useFetch<BaseResponse<Routine>>(
+  '/api/routines',
+  {
+    key: 'routine-copy-sources',
+    query: { limit: 100, status: 'all' },
+    immediate: !routine,
+  },
 )
+
+const { data: templatesData, pending: templatesPending } = useFetch<BaseResponse<Routine>>(
+  '/api/routines',
+  {
+    key: 'routine-template-sources',
+    query: {
+      limit: 100,
+      template: true,
+      daysPerWeek: templateDays,
+    },
+    immediate: !routine && !template,
+  },
+)
+
+const fromTemplate = computed(() => startMode.value === 'template')
+
+// La fuente sembrada desde "Duplicar" puede no estar en la primera página: va en los items para
+// que el select muestre su nombre al instante.
+const sources = computed(() => {
+  const rows = (fromTemplate.value ? templatesData.value : sourcesData.value)?.rows ?? []
+  const selected = copySource.value
+  return selected && !rows.some(row => row.id === selected.id) ? [selected, ...rows] : rows
+})
 
 const { data: clientsData } = useFetch<BaseResponse<Client>>('/api/clients', {
   key: 'routine-clients',
@@ -73,7 +107,7 @@ const exercises = computed(() => exercisesData.value?.rows ?? [])
 const steps = computed(() => {
   const all = [
     { title: t('routines.wizard.step1'), icon: 'i-lucide-flag', value: 0 },
-    { title: t('routines.wizard.step2'), icon: 'i-lucide-clipboard-list', value: 1 },
+    { title: scopedT('wizard.step2'), icon: 'i-lucide-clipboard-list', value: 1 },
     { title: t('routines.wizard.step3'), icon: 'i-lucide-dumbbell', value: 2 },
   ]
   // En edición no hay "punto de partida": se entra directo a datos + builder.
@@ -105,7 +139,24 @@ const canDuplicateDay = computed(
     (duplicateTarget.value >= 0 || state.days.length < MAX_DAYS),
 )
 
-const step1Valid = computed(() => state.name.trim().length > 0 && state.clientId.length > 0)
+// Una plantilla no nace de otra plantilla: para eso está "Duplicar".
+const startCards = computed(() =>
+  template ? START_CARDS.filter(card => card.mode !== 'template') : START_CARDS,
+)
+
+const startValid = computed(
+  () => startMode.value === 'new' || (!!copySource.value && !loadingSource.value),
+)
+
+const step1Valid = computed(
+  () => state.name.trim().length > 0 && (template || state.clientId.length > 0),
+)
+
+const nextDisabled = computed(
+  () =>
+    (currentStep.value === 0 && !startValid.value) ||
+    (currentStep.value === 1 && !step1Valid.value),
+)
 
 const canSubmit = computed(() => state.days.every(dayComplete))
 
@@ -124,78 +175,86 @@ useSortable(blocksEl, currentBlocks, {
   },
 })
 
-// Un slot creado a mitad de fase solo tiene schemes desde la semana en curso, así que las semanas
-// sin prescripción se rellenan con la más cercana: la matriz nunca muestra una celda vacía (y esas
-// semanas quedan bloqueadas igual, así que el relleno no viaja al server).
-function seedSchemes(slot: RoutineExercise, weeks: number): BuilderScheme[] {
-  const byWeek = new Map(slot.schemes.map(scheme => [scheme.weekNumber, scheme]))
-  const nearest = (week: number) =>
-    slot.schemes.toSorted(
-      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
-    )[0]
-
-  return Array.from({ length: weeks }, (_, i) => {
-    const week = i + 1
-    const scheme = byWeek.get(week)
-    const source = scheme ?? nearest(week)
-
-    return makeScheme(week, {
-      reps: source?.reps,
-      setReps: source?.setReps,
-      notes: scheme?.notes ?? undefined,
-      trainedSets: scheme?.trainedSets ?? 0,
-    })
-  })
-}
-
-// Mismo relleno que las schemes del slot: esas semanas quedan bloqueadas y no se reescriben.
-function seedBlockSchemes(block: RoutineBlock, weeks: number): BuilderBlockScheme[] {
-  const nearest = (week: number) =>
-    block.schemes.toSorted(
-      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
-    )[0]
-
-  return Array.from({ length: weeks }, (_, i) => {
-    const source = nearest(i + 1)
-    return makeBlockScheme(i + 1, {
-      sets: source?.sets,
-      restSeconds: source?.restSeconds,
-      transitionSeconds: source?.transitionSeconds,
-    })
-  })
-}
-
-// Los ids de día, bloque y slot viajan de vuelta en el submit: son los que dejan que el PATCH
-// empareje filas vivas en vez de reemplazar el árbol y resetearle el progreso al cliente.
-function seedFromRoutine(r: Routine): RoutineBuilderState {
+function blankState(): RoutineBuilderState {
   return {
-    name: r.name,
-    clientId: r.clientId ?? '',
-    weeks: r.weeks,
-    notes: r.notes ?? '',
-    activate: r.active,
-    days: (r.days ?? []).map(d => ({
-      id: d.id,
-      label: d.label ?? '',
-      blocks: d.blocks.map(block => ({
-        id: block.id,
-        type: block.type,
-        notes: block.notes ?? '',
-        schemes: seedBlockSchemes(block, r.weeks),
-        exercises: block.exercises.map(slot => ({
-          id: slot.id,
-          exercise: {
-            id: slot.exercise.id,
-            nameEs: slot.exercise.nameEs,
-            nameEn: slot.exercise.nameEn,
-            unit: slot.exercise.unit,
-          },
-          optional: slot.optional,
-          notes: slot.notes ?? '',
-          schemes: seedSchemes(slot, r.weeks),
-        })),
-      })),
-    })),
+    name: '',
+    clientId: '',
+    weeks: 4,
+    notes: '',
+    activate: true,
+    days: Array.from({ length: DEFAULT_DAYS }, makeDay),
+  }
+}
+
+// Una fase desde plantilla hereda su nombre tal cual: vive en otro listado, no hay homónimo que evitar.
+function copyOf(r: Routine) {
+  const name = r.isTemplate && !template ? r.name : t('routines.wizard.copyName', { name: r.name })
+  const copy = copyFromRoutine(r, name)
+  return template ? { ...copy, clientId: '', activate: false } : copy
+}
+
+function initialStartMode(): StartMode {
+  if (!source) return 'new'
+  return source.isTemplate && !template ? 'template' : 'copy'
+}
+
+// Los textos que cambian entre fase y template tienen la misma key en los dos namespaces.
+function scopedT(key: string) {
+  return t(`${template ? 'templates' : 'routines'}.${key}`)
+}
+
+function initialState(): RoutineBuilderState {
+  if (routine) return seedFromRoutine(routine)
+  if (source) return copyOf(source)
+  return blankState()
+}
+
+function resetState(seed: RoutineBuilderState) {
+  Object.assign(state, seed)
+  activeDay.value = 0
+}
+
+// Cambiar de punto de partida descarta la fuente elegida: una fase no es una plantilla válida y
+// viceversa, y quedarse con el árbol sembrado haría que el select no muestre de dónde salió.
+function selectStartMode(mode: StartMode) {
+  if (startMode.value === mode) return
+  startMode.value = mode
+  if (copySource.value) clearSource()
+}
+
+// Misma razón: una plantilla que no matchea el filtro nuevo ya no está en el select.
+function selectTemplateDays(days?: string | null) {
+  templateDays.value = days ?? ''
+  const selected = copySource.value
+  if (days && selected && selected.daysPerWeek !== Number(days)) clearSource()
+}
+
+function clearSource() {
+  copySource.value = undefined
+  resetState(blankState())
+}
+
+// El listado trae la rutina sin árbol: la copia necesita el read completo. Si el trainer cambia de
+// fuente antes de que vuelva, gana la última elegida.
+async function selectSource(selected: Routine | undefined) {
+  copySource.value = selected
+  if (!selected) return
+
+  const isCurrent = () => copySource.value?.id === selected.id
+
+  loadingSource.value = true
+  try {
+    const full = await $fetch<Routine>(`/api/routines/${selected.nanoId}`)
+    if (isCurrent()) resetState(copyOf(full))
+  } catch {
+    if (!isCurrent()) return
+    copySource.value = undefined
+    toast.add({
+      title: t(`routines.toasts.${fromTemplate.value ? 'templateSourceError' : 'copySourceError'}`),
+      color: 'error',
+    })
+  } finally {
+    if (isCurrent() || !copySource.value) loadingSource.value = false
   }
 }
 
@@ -218,11 +277,11 @@ function addDay() {
 // El día destino conserva su id: es la fila, no el contenido. Reusarla evita retirarla e insertar
 // otra por nada (y en edición sería un día vacío que ya existe en la DB).
 function duplicateDay() {
-  const source = currentDay.value
-  if (!source) return
+  const day = currentDay.value
+  if (!day) return
 
   const target = duplicateTarget.value
-  const clone = cloneDay(source, startWeek.value)
+  const clone = cloneDay(day, startWeek.value)
 
   if (target >= 0) {
     state.days[target] = { ...clone, id: state.days[target]?.id }
@@ -260,12 +319,12 @@ function moveBlock(from: number, to: number) {
 function submit() {
   const payload: UpdateRoutine = {
     name: state.name.trim(),
-    clientId: state.clientId || undefined,
+    clientId: template ? undefined : state.clientId || undefined,
     daysPerWeek: state.days.length,
     weeks: state.weeks,
     notes: state.notes.trim() || undefined,
-    isTemplate: false,
-    activate: state.activate,
+    isTemplate: template,
+    activate: !template && state.activate,
     days: state.days.map(d => ({
       id: d.id,
       label: d.label.trim() || undefined,
@@ -306,6 +365,27 @@ function submit() {
   emit('submit', payload)
 }
 
+// Activar desactiva la fase vigente del cliente (una activa por cliente): que el reemplazo no pase
+// en silencio. Si el chequeo falla se guarda igual: el server aplica la misma regla.
+async function save() {
+  if (isEdit.value || template || !state.activate || !state.clientId) return submit()
+
+  checkingActive.value = true
+  try {
+    const { rows } = await $fetch<BaseResponse<Routine>>('/api/routines', {
+      query: { clientId: state.clientId, status: 'active', limit: 1 },
+    })
+    activeRoutine.value = rows[0]
+  } catch {
+    activeRoutine.value = undefined
+  } finally {
+    checkingActive.value = false
+  }
+
+  if (activeRoutine.value) replaceModalOpen.value = true
+  else submit()
+}
+
 function next() {
   if (currentStep.value < 2) currentStep.value += 1
 }
@@ -313,6 +393,12 @@ function next() {
 function back() {
   if (currentStep.value > firstStep.value) currentStep.value -= 1
 }
+
+const START_CARDS: { mode: StartMode; icon: string }[] = [
+  { mode: 'new', icon: 'i-lucide-plus' },
+  { mode: 'copy', icon: 'i-lucide-copy' },
+  { mode: 'template', icon: 'i-lucide-layout-template' },
+]
 </script>
 
 <template>
@@ -328,53 +414,87 @@ function back() {
       :description="t('routines.wizard.inProgressHint', { week: startWeek })"
     />
 
-    <!-- Copiar rutina y crear desde template todavía no están disponibles -->
-    <div v-if="currentStep === 0" class="grid gap-3 sm:grid-cols-3">
-      <div class="border-primary bg-primary/8 flex flex-col gap-1.5 rounded-lg border p-4">
-        <UIcon name="i-lucide-plus" class="text-primary size-5" />
-        <span class="text-highlighted font-semibold">{{
-          t('routines.wizard.startCards.new.title')
-        }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.new.description')
-        }}</span>
+    <div v-if="currentStep === 0" class="space-y-4">
+      <div class="grid gap-3" :class="template ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
+        <button
+          v-for="card in startCards"
+          :key="card.mode"
+          type="button"
+          class="flex flex-col gap-1.5 rounded-lg border p-4 text-left transition-colors"
+          :class="
+            startMode === card.mode
+              ? 'border-primary bg-primary/8'
+              : 'border-default hover:border-primary/50'
+          "
+          :aria-pressed="startMode === card.mode"
+          @click="selectStartMode(card.mode)"
+        >
+          <UIcon
+            :name="card.icon"
+            class="size-5"
+            :class="startMode === card.mode && 'text-primary'"
+          />
+          <span class="font-semibold" :class="startMode === card.mode && 'text-highlighted'">{{
+            scopedT(`wizard.startCards.${card.mode}.title`)
+          }}</span>
+          <span class="text-muted text-sm">{{
+            scopedT(`wizard.startCards.${card.mode}.description`)
+          }}</span>
+        </button>
       </div>
-      <div
-        class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
+
+      <UFormField
+        v-if="fromTemplate"
+        :label="t('routines.wizard.templateSource')"
+        :description="t('routines.wizard.templateSourceHint')"
       >
-        <UIcon name="i-lucide-copy" class="size-5" />
-        <span class="font-semibold">{{ t('routines.wizard.startCards.copy.title') }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.copy.description')
-        }}</span>
-        <UBadge
-          :label="t('routines.wizard.soon')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="mt-1 self-start"
-        />
-      </div>
-      <div
-        class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
+        <div class="flex flex-wrap gap-2">
+          <USelectMenu
+            :model-value="templateDays"
+            :items="frequencyOptions"
+            value-key="value"
+            :search-input="false"
+            clear
+            leading-icon="i-lucide-calendar-days"
+            :placeholder="t('templates.filters.frequencyPlaceholder')"
+            :aria-label="t('templates.filters.frequency')"
+            class="min-w-40"
+            @update:model-value="selectTemplateDays"
+          />
+          <USelectMenu
+            :model-value="copySource"
+            :items="sources"
+            by="id"
+            label-key="name"
+            :loading="templatesPending || loadingSource"
+            :placeholder="t('routines.wizard.templateSourcePlaceholder')"
+            class="w-full sm:max-w-md"
+            @update:model-value="selectSource"
+          />
+        </div>
+      </UFormField>
+      <UFormField
+        v-else-if="startMode === 'copy'"
+        :label="t('routines.wizard.copySource')"
+        :description="scopedT('wizard.copySourceHint')"
       >
-        <UIcon name="i-lucide-layout-template" class="size-5" />
-        <span class="font-semibold">{{ t('routines.wizard.startCards.template.title') }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.template.description')
-        }}</span>
-        <UBadge
-          :label="t('routines.wizard.soon')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="mt-1 self-start"
+        <USelectMenu
+          :model-value="copySource"
+          :items="sources"
+          by="id"
+          label-key="name"
+          description-key="client.fullName"
+          :filter-fields="['name', 'client.fullName']"
+          :loading="sourcesPending || loadingSource"
+          :placeholder="t('routines.wizard.copySourcePlaceholder')"
+          class="w-full sm:max-w-md"
+          @update:model-value="selectSource"
         />
-      </div>
+      </UFormField>
     </div>
 
     <div v-else-if="currentStep === 1" class="grid gap-4 sm:grid-cols-2">
-      <UFormField :label="t('routines.form.client')" class="sm:col-span-2">
+      <UFormField v-if="!template" :label="t('routines.form.client')" class="sm:col-span-2">
         <USelectMenu
           v-model="selectedClient"
           :items="clients"
@@ -385,16 +505,16 @@ function back() {
         />
       </UFormField>
       <USwitch
-        v-if="!isEdit"
+        v-if="!isEdit && !template"
         v-model="state.activate"
         :label="t('routines.wizard.activate')"
         :description="t('routines.wizard.activateHint')"
         class="sm:col-span-2"
       />
-      <UFormField :label="t('routines.form.name')" class="sm:col-span-2">
+      <UFormField :label="scopedT('form.name')" class="sm:col-span-2">
         <UInput
           v-model="state.name"
-          :placeholder="t('routines.form.namePlaceholder')"
+          :placeholder="scopedT('form.namePlaceholder')"
           class="w-full"
         />
       </UFormField>
@@ -427,7 +547,7 @@ function back() {
       <UFormField :label="t('routines.form.notes')" class="sm:col-span-2">
         <UTextarea
           v-model="state.notes"
-          :placeholder="t('routines.form.notesPlaceholder')"
+          :placeholder="scopedT('form.notesPlaceholder')"
           class="w-full"
         />
       </UFormField>
@@ -544,7 +664,7 @@ function back() {
         :label="t('routines.wizard.cancel')"
         color="neutral"
         variant="ghost"
-        to="/routines"
+        :to="template ? '/templates' : '/routines'"
       />
       <UButton
         v-else
@@ -558,7 +678,7 @@ function back() {
         class="ml-auto"
         :label="t('routines.wizard.next')"
         color="primary"
-        :disabled="currentStep === 1 && !step1Valid"
+        :disabled="nextDisabled"
         @click="next"
       />
       <UButton
@@ -566,10 +686,26 @@ function back() {
         class="ml-auto"
         :label="t('routines.wizard.save')"
         color="primary"
-        :loading
+        :loading="loading || checkingActive"
         :disabled="!canSubmit"
-        @click="submit"
+        @click="save"
       />
     </div>
+
+    <BaseConfirmModal
+      v-model:open="replaceModalOpen"
+      :title="t('routines.wizard.confirmReplace.title')"
+      :confirm-label="t('routines.wizard.confirmReplace.confirm')"
+      :loading
+      icon="i-lucide-replace"
+      @confirm="submit"
+    >
+      {{
+        t('routines.wizard.confirmReplace.message', {
+          client: selectedClient?.fullName ?? '',
+          name: activeRoutine?.name ?? '',
+        })
+      }}
+    </BaseConfirmModal>
   </div>
 </template>

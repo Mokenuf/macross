@@ -114,6 +114,12 @@ const actions = computed<TableAction<Routine>[]>(() => [
   { type: 'edit', href: row => `/routines/${row.nanoId}/edit` },
   {
     type: 'custom',
+    label: t('routines.actions.duplicate'),
+    icon: 'i-lucide-copy',
+    href: row => `/routines/add?from=${row.nanoId}`,
+  },
+  {
+    type: 'custom',
     label: t('routines.actions.deactivate'),
     icon: 'i-lucide-power',
     // BaseTable solo auto-confirma el delete; las acciones custom cablean su propio confirm.
