@@ -1,3 +1,10 @@
+import type {
+  Routine,
+  RoutineBlock,
+  RoutineDay,
+  RoutineExercise,
+  RoutineExerciseScheme,
+} from '@macross/shared'
 import { describe, expect, it } from 'vitest'
 
 import type {
@@ -10,6 +17,7 @@ import type {
 import {
   addExerciseToBlock,
   cloneDay,
+  copyFromRoutine,
   groupWithNext,
   isBlockSchemeLocked,
   isDayComplete,
@@ -20,6 +28,7 @@ import {
   nextEmptyDayIndex,
   removeExerciseAt,
   schemeReps,
+  seedFromRoutine,
   setBlockType,
   ungroupBlock,
 } from '../../app/utils/routine-builder'
@@ -516,5 +525,234 @@ describe('cantidad por serie completa', () => {
     const exercise = exerciseOf({ schemes: [makeScheme(1, { setReps: ['16', '12', '9', '6'] })] })
 
     expect(isDayComplete(dayOf({ blocks: [blockOf({ exercises: [exercise] })] }), 1)).toBe(true)
+  })
+})
+
+const STAMP = '2026-12-01T00:00:00.000Z'
+const ROUTINE = '66666666-6666-4666-8666-666666666661'
+const CLIENT = '77777777-7777-4777-8777-777777777771'
+
+function readScheme(
+  weekNumber: number,
+  overrides: Partial<RoutineExerciseScheme> = {},
+): RoutineExerciseScheme {
+  return {
+    id: `88888888-8888-4888-8888-88888888888${weekNumber}`,
+    routineExerciseId: SLOT_A,
+    weekNumber,
+    reps: '10',
+    setReps: null,
+    notes: null,
+    trainedSets: 0,
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    ...overrides,
+  }
+}
+
+function readSlot(overrides: Partial<RoutineExercise> = {}): RoutineExercise {
+  return {
+    id: SLOT_A,
+    routineBlockId: BLOCK_A,
+    exerciseId: SQUAT.id,
+    sortOrder: 0,
+    optional: false,
+    notes: 'bajar lento',
+    nanoId: 'slotnano0001',
+    exercise: {
+      ...SQUAT,
+      videoUrl: null,
+      slug: 'sentadilla',
+      nanoId: 'exernano0001',
+      equipment: null,
+    },
+    schemes: [readScheme(1), readScheme(2), readScheme(3), readScheme(4)],
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    deletedAt: null,
+    ...overrides,
+  }
+}
+
+function readBlock(overrides: Partial<RoutineBlock> = {}): RoutineBlock {
+  return {
+    id: BLOCK_A,
+    routineDayId: DAY,
+    type: 'single',
+    sortOrder: 0,
+    notes: null,
+    schemes: [1, 2, 3, 4].map(weekNumber => ({
+      id: `99999999-9999-4999-8999-99999999999${weekNumber}`,
+      routineBlockId: BLOCK_A,
+      weekNumber,
+      sets: 4,
+      restSeconds: 90,
+      transitionSeconds: null,
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    })),
+    exercises: [readSlot()],
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    deletedAt: null,
+    ...overrides,
+  }
+}
+
+function readDay(overrides: Partial<RoutineDay> = {}): RoutineDay {
+  return {
+    id: DAY,
+    routineId: ROUTINE,
+    dayNumber: 1,
+    label: 'Empuje',
+    nanoId: 'daynano00001',
+    blocks: [readBlock()],
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    deletedAt: null,
+    ...overrides,
+  }
+}
+
+function readRoutine(overrides: Partial<Routine> = {}): Routine {
+  return {
+    id: ROUTINE,
+    trainerId: '00000000-0000-4000-8000-000000000001',
+    clientId: CLIENT,
+    name: 'Fase 2',
+    daysPerWeek: 1,
+    weeks: 4,
+    notes: 'Hipertrofia',
+    active: false,
+    isTemplate: false,
+    nanoId: 'routnano0001',
+    days: [readDay()],
+    startWeek: 3,
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    deletedAt: null,
+    ...overrides,
+  }
+}
+
+describe('seedFromRoutine', () => {
+  // Son los ids los que dejan que el PATCH empareje filas en vez de resetear el progreso.
+  it('arrastra los ids de día, bloque y slot y el progreso de cada semana', () => {
+    const routine = readRoutine({
+      days: [
+        readDay({
+          blocks: [
+            readBlock({
+              exercises: [
+                readSlot({ schemes: [readScheme(1, { trainedSets: 3 }), readScheme(2)] }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+    const state = seedFromRoutine(routine)
+    const slot = state.days[0]?.blocks[0]?.exercises[0]
+
+    expect(state.days[0]?.id).toBe(DAY)
+    expect(state.days[0]?.blocks[0]?.id).toBe(BLOCK_A)
+    expect(slot?.id).toBe(SLOT_A)
+    expect(slot?.schemes[0]?.trainedSets).toBe(3)
+  })
+
+  it('rellena las semanas sin prescripción con la más cercana', () => {
+    const routine = readRoutine({
+      days: [
+        readDay({
+          blocks: [
+            readBlock({
+              exercises: [
+                readSlot({
+                  schemes: [readScheme(3, { reps: '8' }), readScheme(4, { reps: '6' })],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+    const schemes = seedFromRoutine(routine).days[0]?.blocks[0]?.exercises[0]?.schemes
+
+    expect(schemes?.map(s => s.reps)).toEqual(['8', '8', '8', '6'])
+  })
+})
+
+describe('copyFromRoutine', () => {
+  it('copia el contenido y el encabezado con el nombre nuevo', () => {
+    const state = copyFromRoutine(readRoutine(), 'Fase 2 (copia)')
+    const block = state.days[0]?.blocks[0]
+
+    expect(state).toMatchObject({
+      name: 'Fase 2 (copia)',
+      clientId: CLIENT,
+      notes: 'Hipertrofia',
+      weeks: 4,
+    })
+    expect(state.days[0]?.label).toBe('Empuje')
+    expect(block?.schemes.map(s => s.sets)).toEqual([4, 4, 4, 4])
+    expect(block?.exercises[0]?.exercise?.id).toBe(SQUAT.id)
+    expect(block?.exercises[0]?.notes).toBe('bajar lento')
+  })
+
+  // Una fase nueva es una rutina nueva: con un id de la fuente, el server pisaría sus filas.
+  it('no arrastra ningún id de fila', () => {
+    const state = copyFromRoutine(readRoutine(), 'Fase 3')
+
+    expect(state.days[0]?.id).toBeUndefined()
+    expect(state.days[0]?.blocks[0]?.id).toBeUndefined()
+    expect(state.days[0]?.blocks[0]?.exercises[0]?.id).toBeUndefined()
+  })
+
+  // Aunque la fuente esté en la semana 3, la copia arranca de cero: todas las semanas, sin candados.
+  it('copia las cuatro semanas sin progreso heredado', () => {
+    const routine = readRoutine({
+      days: [
+        readDay({
+          blocks: [
+            readBlock({
+              exercises: [
+                readSlot({
+                  schemes: [
+                    readScheme(1, { trainedSets: 4 }),
+                    readScheme(2, { trainedSets: 4 }),
+                    readScheme(3),
+                    readScheme(4),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+    const day = copyFromRoutine(routine, 'Fase 3').days[0]!
+    const schemes = day.blocks[0]?.exercises[0]?.schemes
+
+    expect(schemes?.map(s => s.weekNumber)).toEqual([1, 2, 3, 4])
+    expect(schemes?.every(s => s.trainedSets === 0)).toBe(true)
+    expect(isDayComplete(day, 1)).toBe(true)
+  })
+
+  // Reemplaza a la fase vigente del cliente, aunque la fuente esté inactiva.
+  it('nace activa', () => {
+    expect(copyFromRoutine(readRoutine({ active: false }), 'Fase 3').activate).toBe(true)
+  })
+
+  it('no comparte referencias con la rutina fuente', () => {
+    const routine = readRoutine()
+    const state = copyFromRoutine(routine, 'Fase 3')
+    const slot = state.days[0]!.blocks[0]!.exercises[0]!
+
+    slot.exercise!.unit.nameEs = 'Segundos'
+    slot.schemes[0]!.reps = '20'
+
+    const source = routine.days?.[0]?.blocks[0]?.exercises[0]
+    expect(source?.exercise.unit.nameEs).toBe('Repeticiones')
+    expect(source?.schemes[0]?.reps).toBe('10')
   })
 })

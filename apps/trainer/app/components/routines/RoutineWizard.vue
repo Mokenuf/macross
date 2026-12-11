@@ -4,27 +4,30 @@ import {
   type Client,
   type Exercise,
   type Routine,
-  type RoutineBlock,
-  type RoutineExercise,
   type UpdateRoutine,
 } from '@macross/shared'
 import { insertNodeAt, removeNode, useSortable } from '@vueuse/integrations/useSortable'
 
-import type { BuilderBlockScheme, BuilderDay, BuilderScheme, RoutineBuilderState } from './types'
+import type { BuilderDay, RoutineBuilderState } from './types'
+
+type StartMode = 'new' | 'copy'
 
 interface RoutineWizardProps {
   loading?: boolean
   routine?: Routine
+  // Fase a copiar ya cargada (el "Duplicar" del detalle): el wizard arranca sembrado con ella.
+  source?: Routine
 }
 
 interface RoutineWizardEmits {
   submit: [UpdateRoutine]
 }
 
-const { loading = false, routine } = defineProps<RoutineWizardProps>()
+const { loading = false, routine, source } = defineProps<RoutineWizardProps>()
 const emit = defineEmits<RoutineWizardEmits>()
 
 const { t } = useI18n()
+const toast = useToast()
 
 const MAX_DAYS = 7
 const DEFAULT_DAYS = 3
@@ -41,22 +44,33 @@ const hasWorkouts = computed(() =>
     .some(scheme => (scheme.trainedSets ?? 0) > 0),
 )
 
-const currentStep = ref(routine ? 1 : 0)
+const currentStep = ref(routine || source ? 1 : 0)
 const activeDay = ref(0)
+const activeRoutine = ref<Routine>()
 const blocksEl = ref<HTMLElement | null>(null)
+const checkingActive = ref(false)
+const copySource = ref<Routine | undefined>(source)
+const loadingSource = ref(false)
+const replaceModalOpen = ref(false)
+const startMode = ref<StartMode>(source ? 'copy' : 'new')
 
-const state = reactive<RoutineBuilderState>(
-  routine
-    ? seedFromRoutine(routine)
-    : {
-        name: '',
-        clientId: '',
-        weeks: 4,
-        notes: '',
-        activate: true,
-        days: Array.from({ length: DEFAULT_DAYS }, makeDay),
-      },
+const state = reactive<RoutineBuilderState>(initialState())
+
+const { data: sourcesData, pending: sourcesPending } = useFetch<BaseResponse<Routine>>(
+  '/api/routines',
+  {
+    key: 'routine-copy-sources',
+    query: { limit: 100, status: 'all' },
+    immediate: !routine,
+  },
 )
+// La fuente sembrada desde "Duplicar" puede no estar en la primera página: va en los items para
+// que el select muestre su nombre al instante.
+const sources = computed(() => {
+  const rows = sourcesData.value?.rows ?? []
+  const selected = copySource.value
+  return selected && !rows.some(row => row.id === selected.id) ? [selected, ...rows] : rows
+})
 
 const { data: clientsData } = useFetch<BaseResponse<Client>>('/api/clients', {
   key: 'routine-clients',
@@ -105,7 +119,17 @@ const canDuplicateDay = computed(
     (duplicateTarget.value >= 0 || state.days.length < MAX_DAYS),
 )
 
+const startValid = computed(
+  () => startMode.value === 'new' || (!!copySource.value && !loadingSource.value),
+)
+
 const step1Valid = computed(() => state.name.trim().length > 0 && state.clientId.length > 0)
+
+const nextDisabled = computed(
+  () =>
+    (currentStep.value === 0 && !startValid.value) ||
+    (currentStep.value === 1 && !step1Valid.value),
+)
 
 const canSubmit = computed(() => state.days.every(dayComplete))
 
@@ -124,78 +148,61 @@ useSortable(blocksEl, currentBlocks, {
   },
 })
 
-// Un slot creado a mitad de fase solo tiene schemes desde la semana en curso, así que las semanas
-// sin prescripción se rellenan con la más cercana: la matriz nunca muestra una celda vacía (y esas
-// semanas quedan bloqueadas igual, así que el relleno no viaja al server).
-function seedSchemes(slot: RoutineExercise, weeks: number): BuilderScheme[] {
-  const byWeek = new Map(slot.schemes.map(scheme => [scheme.weekNumber, scheme]))
-  const nearest = (week: number) =>
-    slot.schemes.toSorted(
-      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
-    )[0]
-
-  return Array.from({ length: weeks }, (_, i) => {
-    const week = i + 1
-    const scheme = byWeek.get(week)
-    const source = scheme ?? nearest(week)
-
-    return makeScheme(week, {
-      reps: source?.reps,
-      setReps: source?.setReps,
-      notes: scheme?.notes ?? undefined,
-      trainedSets: scheme?.trainedSets ?? 0,
-    })
-  })
-}
-
-// Mismo relleno que las schemes del slot: esas semanas quedan bloqueadas y no se reescriben.
-function seedBlockSchemes(block: RoutineBlock, weeks: number): BuilderBlockScheme[] {
-  const nearest = (week: number) =>
-    block.schemes.toSorted(
-      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
-    )[0]
-
-  return Array.from({ length: weeks }, (_, i) => {
-    const source = nearest(i + 1)
-    return makeBlockScheme(i + 1, {
-      sets: source?.sets,
-      restSeconds: source?.restSeconds,
-      transitionSeconds: source?.transitionSeconds,
-    })
-  })
-}
-
-// Los ids de día, bloque y slot viajan de vuelta en el submit: son los que dejan que el PATCH
-// empareje filas vivas en vez de reemplazar el árbol y resetearle el progreso al cliente.
-function seedFromRoutine(r: Routine): RoutineBuilderState {
+function blankState(): RoutineBuilderState {
   return {
-    name: r.name,
-    clientId: r.clientId ?? '',
-    weeks: r.weeks,
-    notes: r.notes ?? '',
-    activate: r.active,
-    days: (r.days ?? []).map(d => ({
-      id: d.id,
-      label: d.label ?? '',
-      blocks: d.blocks.map(block => ({
-        id: block.id,
-        type: block.type,
-        notes: block.notes ?? '',
-        schemes: seedBlockSchemes(block, r.weeks),
-        exercises: block.exercises.map(slot => ({
-          id: slot.id,
-          exercise: {
-            id: slot.exercise.id,
-            nameEs: slot.exercise.nameEs,
-            nameEn: slot.exercise.nameEn,
-            unit: slot.exercise.unit,
-          },
-          optional: slot.optional,
-          notes: slot.notes ?? '',
-          schemes: seedSchemes(slot, r.weeks),
-        })),
-      })),
-    })),
+    name: '',
+    clientId: '',
+    weeks: 4,
+    notes: '',
+    activate: true,
+    days: Array.from({ length: DEFAULT_DAYS }, makeDay),
+  }
+}
+
+function copyOf(r: Routine) {
+  return copyFromRoutine(r, t('routines.wizard.copyName', { name: r.name }))
+}
+
+function initialState(): RoutineBuilderState {
+  if (routine) return seedFromRoutine(routine)
+  if (source) return copyOf(source)
+  return blankState()
+}
+
+function resetState(seed: RoutineBuilderState) {
+  Object.assign(state, seed)
+  activeDay.value = 0
+}
+
+function startNew() {
+  if (startMode.value === 'new') return
+  startMode.value = 'new'
+  copySource.value = undefined
+  resetState(blankState())
+}
+
+function startCopy() {
+  startMode.value = 'copy'
+}
+
+// El listado trae la rutina sin árbol: la copia necesita el read completo. Si el trainer cambia de
+// fuente antes de que vuelva, gana la última elegida.
+async function selectSource(selected: Routine | undefined) {
+  copySource.value = selected
+  if (!selected) return
+
+  const isCurrent = () => copySource.value?.id === selected.id
+
+  loadingSource.value = true
+  try {
+    const full = await $fetch<Routine>(`/api/routines/${selected.nanoId}`)
+    if (isCurrent()) resetState(copyOf(full))
+  } catch {
+    if (!isCurrent()) return
+    copySource.value = undefined
+    toast.add({ title: t('routines.toasts.copySourceError'), color: 'error' })
+  } finally {
+    if (isCurrent() || !copySource.value) loadingSource.value = false
   }
 }
 
@@ -218,11 +225,11 @@ function addDay() {
 // El día destino conserva su id: es la fila, no el contenido. Reusarla evita retirarla e insertar
 // otra por nada (y en edición sería un día vacío que ya existe en la DB).
 function duplicateDay() {
-  const source = currentDay.value
-  if (!source) return
+  const day = currentDay.value
+  if (!day) return
 
   const target = duplicateTarget.value
-  const clone = cloneDay(source, startWeek.value)
+  const clone = cloneDay(day, startWeek.value)
 
   if (target >= 0) {
     state.days[target] = { ...clone, id: state.days[target]?.id }
@@ -306,6 +313,27 @@ function submit() {
   emit('submit', payload)
 }
 
+// Activar desactiva la fase vigente del cliente (una activa por cliente): que el reemplazo no pase
+// en silencio. Si el chequeo falla se guarda igual: el server aplica la misma regla.
+async function save() {
+  if (isEdit.value || !state.activate || !state.clientId) return submit()
+
+  checkingActive.value = true
+  try {
+    const { rows } = await $fetch<BaseResponse<Routine>>('/api/routines', {
+      query: { clientId: state.clientId, status: 'active', limit: 1 },
+    })
+    activeRoutine.value = rows[0]
+  } catch {
+    activeRoutine.value = undefined
+  } finally {
+    checkingActive.value = false
+  }
+
+  if (activeRoutine.value) replaceModalOpen.value = true
+  else submit()
+}
+
 function next() {
   if (currentStep.value < 2) currentStep.value += 1
 }
@@ -313,6 +341,11 @@ function next() {
 function back() {
   if (currentStep.value > firstStep.value) currentStep.value -= 1
 }
+
+const START_CARDS: { mode: StartMode; icon: string }[] = [
+  { mode: 'new', icon: 'i-lucide-plus' },
+  { mode: 'copy', icon: 'i-lucide-copy' },
+]
 </script>
 
 <template>
@@ -328,49 +361,70 @@ function back() {
       :description="t('routines.wizard.inProgressHint', { week: startWeek })"
     />
 
-    <!-- Copiar rutina y crear desde template todavía no están disponibles -->
-    <div v-if="currentStep === 0" class="grid gap-3 sm:grid-cols-3">
-      <div class="border-primary bg-primary/8 flex flex-col gap-1.5 rounded-lg border p-4">
-        <UIcon name="i-lucide-plus" class="text-primary size-5" />
-        <span class="text-highlighted font-semibold">{{
-          t('routines.wizard.startCards.new.title')
-        }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.new.description')
-        }}</span>
+    <div v-if="currentStep === 0" class="space-y-4">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <button
+          v-for="card in START_CARDS"
+          :key="card.mode"
+          type="button"
+          class="flex flex-col gap-1.5 rounded-lg border p-4 text-left transition-colors"
+          :class="
+            startMode === card.mode
+              ? 'border-primary bg-primary/8'
+              : 'border-default hover:border-primary/50'
+          "
+          :aria-pressed="startMode === card.mode"
+          @click="card.mode === 'new' ? startNew() : startCopy()"
+        >
+          <UIcon
+            :name="card.icon"
+            class="size-5"
+            :class="startMode === card.mode && 'text-primary'"
+          />
+          <span class="font-semibold" :class="startMode === card.mode && 'text-highlighted'">{{
+            t(`routines.wizard.startCards.${card.mode}.title`)
+          }}</span>
+          <span class="text-muted text-sm">{{
+            t(`routines.wizard.startCards.${card.mode}.description`)
+          }}</span>
+        </button>
+        <!-- Crear desde template todavía no está disponible -->
+        <div
+          class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
+        >
+          <UIcon name="i-lucide-layout-template" class="size-5" />
+          <span class="font-semibold">{{ t('routines.wizard.startCards.template.title') }}</span>
+          <span class="text-muted text-sm">{{
+            t('routines.wizard.startCards.template.description')
+          }}</span>
+          <UBadge
+            :label="t('routines.wizard.soon')"
+            color="neutral"
+            variant="subtle"
+            size="sm"
+            class="mt-1 self-start"
+          />
+        </div>
       </div>
-      <div
-        class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
+
+      <UFormField
+        v-if="startMode === 'copy'"
+        :label="t('routines.wizard.copySource')"
+        :description="t('routines.wizard.copySourceHint')"
       >
-        <UIcon name="i-lucide-copy" class="size-5" />
-        <span class="font-semibold">{{ t('routines.wizard.startCards.copy.title') }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.copy.description')
-        }}</span>
-        <UBadge
-          :label="t('routines.wizard.soon')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="mt-1 self-start"
+        <USelectMenu
+          :model-value="copySource"
+          :items="sources"
+          by="id"
+          label-key="name"
+          description-key="client.fullName"
+          :filter-fields="['name', 'client.fullName']"
+          :loading="sourcesPending || loadingSource"
+          :placeholder="t('routines.wizard.copySourcePlaceholder')"
+          class="w-full sm:max-w-md"
+          @update:model-value="selectSource"
         />
-      </div>
-      <div
-        class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
-      >
-        <UIcon name="i-lucide-layout-template" class="size-5" />
-        <span class="font-semibold">{{ t('routines.wizard.startCards.template.title') }}</span>
-        <span class="text-muted text-sm">{{
-          t('routines.wizard.startCards.template.description')
-        }}</span>
-        <UBadge
-          :label="t('routines.wizard.soon')"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="mt-1 self-start"
-        />
-      </div>
+      </UFormField>
     </div>
 
     <div v-else-if="currentStep === 1" class="grid gap-4 sm:grid-cols-2">
@@ -558,7 +612,7 @@ function back() {
         class="ml-auto"
         :label="t('routines.wizard.next')"
         color="primary"
-        :disabled="currentStep === 1 && !step1Valid"
+        :disabled="nextDisabled"
         @click="next"
       />
       <UButton
@@ -566,10 +620,26 @@ function back() {
         class="ml-auto"
         :label="t('routines.wizard.save')"
         color="primary"
-        :loading
+        :loading="loading || checkingActive"
         :disabled="!canSubmit"
-        @click="submit"
+        @click="save"
       />
     </div>
+
+    <BaseConfirmModal
+      v-model:open="replaceModalOpen"
+      :title="t('routines.wizard.confirmReplace.title')"
+      :confirm-label="t('routines.wizard.confirmReplace.confirm')"
+      :loading
+      icon="i-lucide-replace"
+      @confirm="submit"
+    >
+      {{
+        t('routines.wizard.confirmReplace.message', {
+          client: selectedClient?.fullName ?? '',
+          name: activeRoutine?.name ?? '',
+        })
+      }}
+    </BaseConfirmModal>
   </div>
 </template>

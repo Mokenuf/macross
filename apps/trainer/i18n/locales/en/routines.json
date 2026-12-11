@@ -74,6 +74,15 @@
           "description": "Reusable template you keep aside."
         }
       },
+      "copySource": "Phase to copy",
+      "copySourceHint": "Days, blocks and prescriptions for all 4 weeks are copied. The client's progress is not.",
+      "copySourcePlaceholder": "Search by phase or client…",
+      "copyName": "{name} (copy)",
+      "confirmReplace": {
+        "title": "Replace the active routine?",
+        "message": "{client} already has an active routine ({name}): it will be replaced by this one. The previous one becomes inactive and you can reactivate it anytime.",
+        "confirm": "Replace"
+      },
       "cancel": "Cancel",
       "back": "Back",
       "next": "Next",
@@ -152,7 +161,8 @@
       "deactivated": "Routine deactivated",
       "deactivateError": "Could not deactivate the routine",
       "activated": "Routine activated",
-      "activateError": "Could not activate the routine"
+      "activateError": "Could not activate the routine",
+      "copySourceError": "Could not load the phase to copy"
     }
   }
 }
