@@ -255,6 +255,18 @@ describe('routineQueryParamsSchema', () => {
     expect(on.success && on.data.template).toBe(true)
     expect(off.success && off.data.template).toBe(false)
   })
+
+  it('daysPerWeek: string vacío -> undefined, y coerce el string de la query', () => {
+    const empty = routineQueryParamsSchema.safeParse({ daysPerWeek: '' })
+    const three = routineQueryParamsSchema.safeParse({ daysPerWeek: '3' })
+    expect(empty.success && empty.data.daysPerWeek).toBeUndefined()
+    expect(three.success && three.data.daysPerWeek).toBe(3)
+  })
+
+  it('rechaza daysPerWeek fuera de rango (1-7)', () => {
+    expect(routineQueryParamsSchema.safeParse({ daysPerWeek: '0' }).success).toBe(false)
+    expect(routineQueryParamsSchema.safeParse({ daysPerWeek: '8' }).success).toBe(false)
+  })
 })
 
 describe('blockTypeEnum', () => {

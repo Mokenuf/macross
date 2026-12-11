@@ -138,7 +138,7 @@ syncDraft()
           v-else-if="filter.type === 'select'"
           class="max-w-64 min-w-40"
           :clear="{ size: 'xs' }"
-          :ui="{ itemTrailingIcon: 'hidden' }"
+          :ui="{ itemTrailingIcon: filter.multiple ? 'hidden' : undefined }"
           :placeholder="filter.placeholder"
           :items="filter.options"
           value-key="value"
@@ -155,7 +155,7 @@ syncDraft()
             <span v-else class="text-dimmed truncate">{{ filter.placeholder }}</span>
           </template>
 
-          <template #item-leading>
+          <template v-if="filter.multiple" #item-leading>
             <span
               class="border-default group-data-[state=checked]:border-macross-bronze-soft group-data-[state=checked]:bg-macross-primary-400 group-data-[state=checked]:text-macross-primary-950 grid size-4 shrink-0 place-items-center rounded-xs border text-transparent"
             >

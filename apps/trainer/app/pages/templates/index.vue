@@ -8,9 +8,11 @@ import type { TableAction, TableColumn } from '@/types/base-table'
 definePageMeta({ layout: 'admin', middleware: 'auth', title: 'templates.title' })
 
 const { formatDate } = useFormatDate()
+const { frequencyOptions } = useRoutineOptions()
 const { remove } = useDeleteRoutine({ template: true })
 const { t } = useI18n()
-const { templates, pagination, counts, loading, page, limit, search } = useGetTemplateList()
+const { templates, pagination, counts, loading, page, limit, search, daysPerWeek } =
+  useGetTemplateList()
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: t('nav.dashboard'), to: '/' },
@@ -25,9 +27,16 @@ const filterConfig = computed<Filter[]>(() => [
     placeholder: t('templates.search'),
     debounce: 300,
   },
+  {
+    type: 'select',
+    key: 'daysPerWeek',
+    label: t('templates.filters.frequency'),
+    placeholder: t('templates.filters.frequencyPlaceholder'),
+    options: frequencyOptions,
+  },
 ])
 
-const filterValues = computed(() => ({ search: search.value }))
+const filterValues = computed(() => ({ search: search.value, daysPerWeek: daysPerWeek.value }))
 
 const columns = computed<TableColumn<Routine>[]>(() => [
   {
@@ -66,7 +75,11 @@ const actions = computed<TableAction<Routine>[]>(() => [
 ])
 
 function onFilterUpdate({ key, value }: { key: string; value: string | number | string[] }) {
-  if (key === 'search') search.value = String(value)
+  const map: Record<string, Ref | WritableComputedRef<string | number | string[]>> = {
+    search,
+    daysPerWeek,
+  }
+  if (map[key]) map[key].value = value
 }
 </script>
 

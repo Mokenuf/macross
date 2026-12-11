@@ -28,6 +28,7 @@ interface RoutineWizardEmits {
 const { loading = false, routine, source, template = false } = defineProps<RoutineWizardProps>()
 const emit = defineEmits<RoutineWizardEmits>()
 
+const { frequencyOptions } = useRoutineOptions()
 const { t } = useI18n()
 const toast = useToast()
 
@@ -55,6 +56,7 @@ const copySource = ref<Routine | undefined>(source)
 const loadingSource = ref(false)
 const replaceModalOpen = ref(false)
 const startMode = ref<StartMode>(initialStartMode())
+const templateDays = ref('')
 
 const state = reactive<RoutineBuilderState>(initialState())
 
@@ -71,7 +73,11 @@ const { data: templatesData, pending: templatesPending } = useFetch<BaseResponse
   '/api/routines',
   {
     key: 'routine-template-sources',
-    query: { limit: 100, template: true },
+    query: {
+      limit: 100,
+      template: true,
+      daysPerWeek: templateDays,
+    },
     immediate: !routine && !template,
   },
 )
@@ -213,7 +219,17 @@ function resetState(seed: RoutineBuilderState) {
 function selectStartMode(mode: StartMode) {
   if (startMode.value === mode) return
   startMode.value = mode
-  if (!copySource.value) return
+  if (copySource.value) clearSource()
+}
+
+// Misma razón: una plantilla que no matchea el filtro nuevo ya no está en el select.
+function selectTemplateDays(days?: string | null) {
+  templateDays.value = days ?? ''
+  const selected = copySource.value
+  if (days && selected && selected.daysPerWeek !== Number(days)) clearSource()
+}
+
+function clearSource() {
   copySource.value = undefined
   resetState(blankState())
 }
@@ -432,16 +448,30 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
         :label="t('routines.wizard.templateSource')"
         :description="t('routines.wizard.templateSourceHint')"
       >
-        <USelectMenu
-          :model-value="copySource"
-          :items="sources"
-          by="id"
-          label-key="name"
-          :loading="templatesPending || loadingSource"
-          :placeholder="t('routines.wizard.templateSourcePlaceholder')"
-          class="w-full sm:max-w-md"
-          @update:model-value="selectSource"
-        />
+        <div class="flex flex-wrap gap-2">
+          <USelectMenu
+            :model-value="templateDays"
+            :items="frequencyOptions"
+            value-key="value"
+            :search-input="false"
+            clear
+            leading-icon="i-lucide-calendar-days"
+            :placeholder="t('templates.filters.frequencyPlaceholder')"
+            :aria-label="t('templates.filters.frequency')"
+            class="min-w-40"
+            @update:model-value="selectTemplateDays"
+          />
+          <USelectMenu
+            :model-value="copySource"
+            :items="sources"
+            by="id"
+            label-key="name"
+            :loading="templatesPending || loadingSource"
+            :placeholder="t('routines.wizard.templateSourcePlaceholder')"
+            class="w-full sm:max-w-md"
+            @update:model-value="selectSource"
+          />
+        </div>
       </UFormField>
       <UFormField
         v-else-if="startMode === 'copy'"
