@@ -1,4 +1,4 @@
-import type { BlockType } from '@macross/shared'
+import type { BlockType, Routine, RoutineBlock, RoutineExercise } from '@macross/shared'
 import { BlockTypes } from '@macross/shared'
 
 import type {
@@ -7,6 +7,7 @@ import type {
   BuilderDay,
   BuilderExercise,
   BuilderScheme,
+  RoutineBuilderState,
 } from '@/components/routines/types'
 
 // Lo ya entrenado no se toca, y el server aplica la misma regla en el PATCH: si una celda bloqueada
@@ -167,6 +168,89 @@ export function cloneDay(day: BuilderDay, startWeek: number): BuilderDay {
       exercises: block.exercises.map(exercise => cloneExercise(exercise, startWeek)),
     })),
   }
+}
+
+// Un slot creado a mitad de fase solo tiene schemes desde la semana en curso, así que las semanas
+// sin prescripción se rellenan con la más cercana: la matriz nunca muestra una celda vacía (y esas
+// semanas quedan bloqueadas igual, así que el relleno no viaja al server).
+function seedSchemes(slot: RoutineExercise, weeks: number): BuilderScheme[] {
+  const byWeek = new Map(slot.schemes.map(scheme => [scheme.weekNumber, scheme]))
+  const nearest = (week: number) =>
+    slot.schemes.toSorted(
+      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
+    )[0]
+
+  return Array.from({ length: weeks }, (_, i) => {
+    const week = i + 1
+    const scheme = byWeek.get(week)
+    const source = scheme ?? nearest(week)
+
+    return makeScheme(week, {
+      reps: source?.reps,
+      setReps: source?.setReps,
+      notes: scheme?.notes ?? undefined,
+      trainedSets: scheme?.trainedSets ?? 0,
+    })
+  })
+}
+
+// Mismo relleno que las schemes del slot: esas semanas quedan bloqueadas y no se reescriben.
+function seedBlockSchemes(block: RoutineBlock, weeks: number): BuilderBlockScheme[] {
+  const nearest = (week: number) =>
+    block.schemes.toSorted(
+      (a, b) => Math.abs(a.weekNumber - week) - Math.abs(b.weekNumber - week),
+    )[0]
+
+  return Array.from({ length: weeks }, (_, i) => {
+    const source = nearest(i + 1)
+    return makeBlockScheme(i + 1, {
+      sets: source?.sets,
+      restSeconds: source?.restSeconds,
+      transitionSeconds: source?.transitionSeconds,
+    })
+  })
+}
+
+// Los ids de día, bloque y slot viajan de vuelta en el submit: son los que dejan que el PATCH
+// empareje filas vivas en vez de reemplazar el árbol y resetearle el progreso al cliente.
+export function seedFromRoutine(routine: Routine): RoutineBuilderState {
+  return {
+    name: routine.name,
+    clientId: routine.clientId ?? '',
+    weeks: routine.weeks,
+    notes: routine.notes ?? '',
+    activate: routine.active,
+    days: (routine.days ?? []).map(day => ({
+      id: day.id,
+      label: day.label ?? '',
+      blocks: day.blocks.map(block => ({
+        id: block.id,
+        type: block.type,
+        notes: block.notes ?? '',
+        schemes: seedBlockSchemes(block, routine.weeks),
+        exercises: block.exercises.map(slot => ({
+          id: slot.id,
+          exercise: {
+            id: slot.exercise.id,
+            nameEs: slot.exercise.nameEs,
+            nameEn: slot.exercise.nameEn,
+            unit: slot.exercise.unit,
+          },
+          optional: slot.optional,
+          notes: slot.notes ?? '',
+          schemes: seedSchemes(slot, routine.weeks),
+        })),
+      })),
+    })),
+  }
+}
+
+// Una fase nueva es una rutina nueva, no la anterior editada: pasar cada día por `cloneDay` desde la
+// semana 1 lo deja sin un solo id (todas filas nuevas) y sin `trainedSets` (ninguna celda nace
+// bloqueada). Nace activa porque viene a reemplazar la fase vigente del cliente.
+export function copyFromRoutine(routine: Routine, name: string): RoutineBuilderState {
+  const seed = seedFromRoutine(routine)
+  return { ...seed, name, activate: true, days: seed.days.map(day => cloneDay(day, 1)) }
 }
 
 // Duplicar cae en el próximo día vacío en vez de empujar uno nuevo: el wizard ya creó N días con la
