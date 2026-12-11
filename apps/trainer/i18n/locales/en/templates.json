@@ -1,0 +1,49 @@
+{
+  "templates": {
+    "title": "Templates",
+    "count": "{count} templates",
+    "search": "Search template...",
+    "add": {
+      "title": "New template",
+      "heading": "New template"
+    },
+    "edit": {
+      "title": "Edit template"
+    },
+    "columns": {
+      "name": "Template",
+      "structure": "Structure",
+      "createdAt": "Created"
+    },
+    "actions": {
+      "duplicate": "Duplicate"
+    },
+    "wizard": {
+      "step2": "Template details",
+      "startCards": {
+        "new": {
+          "title": "New template",
+          "description": "Empty template. Build the days and exercises by hand."
+        },
+        "copy": {
+          "title": "Copy from a phase",
+          "description": "Start from a client's phase and make it reusable."
+        }
+      },
+      "copySourceHint": "Days, blocks and prescriptions for all 4 weeks are copied. The client and their progress are not."
+    },
+    "form": {
+      "name": "Template name",
+      "namePlaceholder": "Hypertrophy · 4 days",
+      "notesPlaceholder": "Who it's for, goal, notes…"
+    },
+    "toasts": {
+      "created": "Template created",
+      "createError": "Couldn't create the template",
+      "updated": "Template updated",
+      "updateError": "Couldn't update the template",
+      "deleted": "Template deleted",
+      "deleteError": "Couldn't delete the template"
+    }
+  }
+}

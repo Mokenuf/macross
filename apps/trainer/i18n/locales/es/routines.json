@@ -42,6 +42,7 @@
       "view": "Ver",
       "edit": "Editar",
       "duplicate": "Duplicar",
+      "saveAsTemplate": "Guardar como plantilla",
       "deactivate": "Desactivar",
       "activate": "Activar"
     },
@@ -70,7 +71,7 @@
           "description": "Partís de una fase ya armada y la ajustás."
         },
         "template": {
-          "title": "Desde template",
+          "title": "Desde plantilla",
           "description": "Plantilla reutilizable que mantenés aparte."
         }
       },

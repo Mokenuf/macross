@@ -42,6 +42,7 @@
       "view": "View",
       "edit": "Edit",
       "duplicate": "Duplicate",
+      "saveAsTemplate": "Save as template",
       "deactivate": "Deactivate",
       "activate": "Activate"
     },

@@ -187,6 +187,9 @@ export const routineQueryParamsSchema = queryParamsSchema.extend({
   sort: routineSortSchema.default('createdAt'),
   clientId: z.preprocess(val => (val === '' ? undefined : val), z.uuid().optional()),
   status: routineStatusSchema,
+  // Un template es una rutina sin cliente: mismo recurso, listado aparte. `stringbool` y no
+  // `coerce.boolean`, que lee el string "false" como true.
+  template: z.stringbool().optional().default(false),
 })
 
 export type RoutineExerciseScheme = z.infer<typeof routineExerciseSchemeSchema>
@@ -215,5 +218,9 @@ export type RoutineQueryParams = z.infer<typeof routineQueryParamsSchema>
 export type RoutineFilters = BaseFilters & {
   clientId: string | ''
   status: RoutineStatus
+  sort: RoutineSortOptions
+}
+
+export type TemplateFilters = BaseFilters & {
   sort: RoutineSortOptions
 }

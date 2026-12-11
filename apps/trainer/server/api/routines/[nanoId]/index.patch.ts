@@ -5,6 +5,7 @@ import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 const oldTreeSelect = `
   id,
+  is_template,
   days:routine_days(
     id, day_number, label,
     blocks:routine_blocks(
@@ -56,17 +57,20 @@ export default defineEventHandler(async (event): Promise<Routine> => {
     if (error) throw createError({ statusCode: 500, statusMessage: error.message ?? label })
   }
 
+  // `is_template` no se edita: el body siempre lo trae (default false) y dar vuelta la fila convertiría
+  // un template en una rutina sin cliente, o una fase con logs en un template. Se deriva de la fila.
+  const isTemplate = existing.is_template
+
   // Los escalares van primero porque son lo único que puede fallar por conflicto (23505 al reasignar
   // a un cliente que ya tiene activa): si revienta, el árbol todavía no se tocó.
   const { data: updated, error: updateError } = await client
     .from('routines')
     .update({
       name: body.name,
-      client_id: body.clientId ?? null,
+      client_id: isTemplate ? null : (body.clientId ?? null),
       days_per_week: body.daysPerWeek,
       weeks: body.weeks,
       notes: body.notes ?? null,
-      is_template: body.isTemplate,
     })
     .eq('id', old.id)
     .select()

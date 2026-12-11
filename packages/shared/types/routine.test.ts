@@ -242,6 +242,19 @@ describe('routineQueryParamsSchema', () => {
     expect(result.success).toBe(true)
     if (result.success) expect(result.data.clientId).toBeUndefined()
   })
+
+  it('template default false', () => {
+    const result = routineQueryParamsSchema.safeParse({})
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.data.template).toBe(false)
+  })
+
+  it('template lee el string de la query, también "false"', () => {
+    const on = routineQueryParamsSchema.safeParse({ template: 'true' })
+    const off = routineQueryParamsSchema.safeParse({ template: 'false' })
+    expect(on.success && on.data.template).toBe(true)
+    expect(off.success && off.data.template).toBe(false)
+  })
 })
 
 describe('blockTypeEnum', () => {
