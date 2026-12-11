@@ -16,7 +16,8 @@
       "createdAt": "Creada"
     },
     "actions": {
-      "duplicate": "Duplicar"
+      "duplicate": "Duplicar",
+      "createRoutine": "Crear fase"
     },
     "wizard": {
       "step2": "Datos de la plantilla",

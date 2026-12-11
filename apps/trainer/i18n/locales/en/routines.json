@@ -60,7 +60,6 @@
       "step1": "Starting point",
       "step2": "Phase details",
       "step3": "Routine",
-      "soon": "Coming soon",
       "startCards": {
         "new": {
           "title": "New phase",
@@ -72,13 +71,16 @@
         },
         "template": {
           "title": "From template",
-          "description": "Reusable template you keep aside."
+          "description": "Start from a template and adjust it to the client."
         }
       },
       "copySource": "Phase to copy",
       "copySourceHint": "Days, blocks and prescriptions for all 4 weeks are copied. The client's progress is not.",
       "copySourcePlaceholder": "Search by phase or client…",
       "copyName": "{name} (copy)",
+      "templateSource": "Template",
+      "templateSourceHint": "Days, blocks and prescriptions for all 4 weeks are copied. Changes to the phase don't touch the template.",
+      "templateSourcePlaceholder": "Search template…",
       "confirmReplace": {
         "title": "Replace the active routine?",
         "message": "{client} already has an active routine ({name}): it will be replaced by this one. The previous one becomes inactive and you can reactivate it anytime.",
@@ -163,7 +165,8 @@
       "deactivateError": "Could not deactivate the routine",
       "activated": "Routine activated",
       "activateError": "Could not activate the routine",
-      "copySourceError": "Could not load the phase to copy"
+      "copySourceError": "Could not load the phase to copy",
+      "templateSourceError": "Could not load the template"
     }
   }
 }

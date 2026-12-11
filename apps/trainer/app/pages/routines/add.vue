@@ -8,7 +8,8 @@ const { t } = useI18n()
 const route = useRoute()
 const { create, pending } = useCreateRoutine()
 
-// "Duplicar" del detalle: la fase a copiar llega por query y el wizard nace sembrado con ella.
+// "Duplicar" de una fase o "Crear fase" de una plantilla: la fuente llega por query y el wizard nace
+// sembrado con ella.
 const from = typeof route.query.from === 'string' ? route.query.from : undefined
 const sourceQuery = from ? useGetRoutine(from) : undefined
 

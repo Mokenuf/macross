@@ -40,6 +40,14 @@ const subtitle = computed(() =>
               :to="`/templates/add?from=${routine.nanoId}`"
             />
             <UButton
+              :label="t('templates.actions.createRoutine')"
+              icon="i-lucide-clipboard-plus"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :to="`/routines/add?from=${routine.nanoId}`"
+            />
+            <UButton
               :label="t('common.actions.edit')"
               icon="i-lucide-pencil"
               color="primary"
