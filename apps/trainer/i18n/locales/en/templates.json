@@ -3,6 +3,10 @@
     "title": "Templates",
     "count": "{count} templates",
     "search": "Search template...",
+    "filters": {
+      "frequency": "Frequency",
+      "frequencyPlaceholder": "Days per week"
+    },
     "add": {
       "title": "New template",
       "heading": "New template"

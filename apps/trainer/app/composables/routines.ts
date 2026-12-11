@@ -59,6 +59,7 @@ export function useGetTemplateList() {
     page: 1,
     limit: 20,
     search: '',
+    daysPerWeek: '',
     sort: 'createdAt',
     order: 'desc',
   })

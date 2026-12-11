@@ -190,6 +190,10 @@ export const routineQueryParamsSchema = queryParamsSchema.extend({
   // Un template es una rutina sin cliente: mismo recurso, listado aparte. `stringbool` y no
   // `coerce.boolean`, que lee el string "false" como true.
   template: z.stringbool().optional().default(false),
+  daysPerWeek: z.preprocess(
+    val => (val === '' ? undefined : val),
+    z.coerce.number().int().min(1).max(7).optional(),
+  ),
 })
 
 export type RoutineExerciseScheme = z.infer<typeof routineExerciseSchemeSchema>
@@ -222,5 +226,6 @@ export type RoutineFilters = BaseFilters & {
 }
 
 export type TemplateFilters = BaseFilters & {
+  daysPerWeek: string
   sort: RoutineSortOptions
 }

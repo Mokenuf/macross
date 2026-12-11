@@ -3,6 +3,10 @@
     "title": "Plantillas",
     "count": "{count} plantillas",
     "search": "Buscar plantilla...",
+    "filters": {
+      "frequency": "Frecuencia",
+      "frequencyPlaceholder": "Días por semana"
+    },
     "add": {
       "title": "Nueva plantilla",
       "heading": "Nueva plantilla"

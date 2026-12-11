@@ -51,6 +51,10 @@ export default defineEventHandler(async (event): Promise<BaseResponse<Routine>> 
     supabaseQuery = supabaseQuery.eq('client_id', queryParams.clientId)
   }
 
+  if (queryParams.daysPerWeek) {
+    supabaseQuery = supabaseQuery.eq('days_per_week', queryParams.daysPerWeek)
+  }
+
   if (queryParams.search) {
     supabaseQuery = supabaseQuery.ilike('name', `%${queryParams.search}%`)
   }
