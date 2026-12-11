@@ -16,7 +16,8 @@
       "createdAt": "Created"
     },
     "actions": {
-      "duplicate": "Duplicate"
+      "duplicate": "Duplicate",
+      "createRoutine": "Create phase"
     },
     "wizard": {
       "step2": "Template details",

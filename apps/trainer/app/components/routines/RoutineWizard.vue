@@ -10,12 +10,12 @@ import { insertNodeAt, removeNode, useSortable } from '@vueuse/integrations/useS
 
 import type { BuilderDay, RoutineBuilderState } from './types'
 
-type StartMode = 'new' | 'copy'
+type StartMode = 'new' | 'copy' | 'template'
 
 interface RoutineWizardProps {
   loading?: boolean
   routine?: Routine
-  // Fase a copiar ya cargada (el "Duplicar" del detalle): el wizard arranca sembrado con ella.
+  // Fase o template ya cargado ("Duplicar", "Crear fase"): el wizard arranca sembrado con él.
   source?: Routine
   // Arma un template: sin cliente ni "Activar" (el server lo impone igual).
   template?: boolean
@@ -54,7 +54,7 @@ const checkingActive = ref(false)
 const copySource = ref<Routine | undefined>(source)
 const loadingSource = ref(false)
 const replaceModalOpen = ref(false)
-const startMode = ref<StartMode>(source ? 'copy' : 'new')
+const startMode = ref<StartMode>(initialStartMode())
 
 const state = reactive<RoutineBuilderState>(initialState())
 
@@ -66,10 +66,22 @@ const { data: sourcesData, pending: sourcesPending } = useFetch<BaseResponse<Rou
     immediate: !routine,
   },
 )
+
+const { data: templatesData, pending: templatesPending } = useFetch<BaseResponse<Routine>>(
+  '/api/routines',
+  {
+    key: 'routine-template-sources',
+    query: { limit: 100, template: true },
+    immediate: !routine && !template,
+  },
+)
+
+const fromTemplate = computed(() => startMode.value === 'template')
+
 // La fuente sembrada desde "Duplicar" puede no estar en la primera página: va en los items para
 // que el select muestre su nombre al instante.
 const sources = computed(() => {
-  const rows = sourcesData.value?.rows ?? []
+  const rows = (fromTemplate.value ? templatesData.value : sourcesData.value)?.rows ?? []
   const selected = copySource.value
   return selected && !rows.some(row => row.id === selected.id) ? [selected, ...rows] : rows
 })
@@ -121,6 +133,11 @@ const canDuplicateDay = computed(
     (duplicateTarget.value >= 0 || state.days.length < MAX_DAYS),
 )
 
+// Una plantilla no nace de otra plantilla: para eso está "Duplicar".
+const startCards = computed(() =>
+  template ? START_CARDS.filter(card => card.mode !== 'template') : START_CARDS,
+)
+
 const startValid = computed(
   () => startMode.value === 'new' || (!!copySource.value && !loadingSource.value),
 )
@@ -163,9 +180,16 @@ function blankState(): RoutineBuilderState {
   }
 }
 
+// Una fase desde plantilla hereda su nombre tal cual: vive en otro listado, no hay homónimo que evitar.
 function copyOf(r: Routine) {
-  const copy = copyFromRoutine(r, t('routines.wizard.copyName', { name: r.name }))
+  const name = r.isTemplate && !template ? r.name : t('routines.wizard.copyName', { name: r.name })
+  const copy = copyFromRoutine(r, name)
   return template ? { ...copy, clientId: '', activate: false } : copy
+}
+
+function initialStartMode(): StartMode {
+  if (!source) return 'new'
+  return source.isTemplate && !template ? 'template' : 'copy'
 }
 
 // Los textos que cambian entre fase y template tienen la misma key en los dos namespaces.
@@ -184,15 +208,14 @@ function resetState(seed: RoutineBuilderState) {
   activeDay.value = 0
 }
 
-function startNew() {
-  if (startMode.value === 'new') return
-  startMode.value = 'new'
+// Cambiar de punto de partida descarta la fuente elegida: una fase no es una plantilla válida y
+// viceversa, y quedarse con el árbol sembrado haría que el select no muestre de dónde salió.
+function selectStartMode(mode: StartMode) {
+  if (startMode.value === mode) return
+  startMode.value = mode
+  if (!copySource.value) return
   copySource.value = undefined
   resetState(blankState())
-}
-
-function startCopy() {
-  startMode.value = 'copy'
 }
 
 // El listado trae la rutina sin árbol: la copia necesita el read completo. Si el trainer cambia de
@@ -210,7 +233,10 @@ async function selectSource(selected: Routine | undefined) {
   } catch {
     if (!isCurrent()) return
     copySource.value = undefined
-    toast.add({ title: t('routines.toasts.copySourceError'), color: 'error' })
+    toast.add({
+      title: t(`routines.toasts.${fromTemplate.value ? 'templateSourceError' : 'copySourceError'}`),
+      color: 'error',
+    })
   } finally {
     if (isCurrent() || !copySource.value) loadingSource.value = false
   }
@@ -355,6 +381,7 @@ function back() {
 const START_CARDS: { mode: StartMode; icon: string }[] = [
   { mode: 'new', icon: 'i-lucide-plus' },
   { mode: 'copy', icon: 'i-lucide-copy' },
+  { mode: 'template', icon: 'i-lucide-layout-template' },
 ]
 </script>
 
@@ -374,7 +401,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
     <div v-if="currentStep === 0" class="space-y-4">
       <div class="grid gap-3" :class="template ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
         <button
-          v-for="card in START_CARDS"
+          v-for="card in startCards"
           :key="card.mode"
           type="button"
           class="flex flex-col gap-1.5 rounded-lg border p-4 text-left transition-colors"
@@ -384,7 +411,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
               : 'border-default hover:border-primary/50'
           "
           :aria-pressed="startMode === card.mode"
-          @click="card.mode === 'new' ? startNew() : startCopy()"
+          @click="selectStartMode(card.mode)"
         >
           <UIcon
             :name="card.icon"
@@ -398,28 +425,26 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
             scopedT(`wizard.startCards.${card.mode}.description`)
           }}</span>
         </button>
-        <!-- Crear desde template todavía no está disponible -->
-        <div
-          v-if="!template"
-          class="border-default flex cursor-not-allowed flex-col gap-1.5 rounded-lg border p-4 opacity-45"
-        >
-          <UIcon name="i-lucide-layout-template" class="size-5" />
-          <span class="font-semibold">{{ t('routines.wizard.startCards.template.title') }}</span>
-          <span class="text-muted text-sm">{{
-            t('routines.wizard.startCards.template.description')
-          }}</span>
-          <UBadge
-            :label="t('routines.wizard.soon')"
-            color="neutral"
-            variant="subtle"
-            size="sm"
-            class="mt-1 self-start"
-          />
-        </div>
       </div>
 
       <UFormField
-        v-if="startMode === 'copy'"
+        v-if="fromTemplate"
+        :label="t('routines.wizard.templateSource')"
+        :description="t('routines.wizard.templateSourceHint')"
+      >
+        <USelectMenu
+          :model-value="copySource"
+          :items="sources"
+          by="id"
+          label-key="name"
+          :loading="templatesPending || loadingSource"
+          :placeholder="t('routines.wizard.templateSourcePlaceholder')"
+          class="w-full sm:max-w-md"
+          @update:model-value="selectSource"
+        />
+      </UFormField>
+      <UFormField
+        v-else-if="startMode === 'copy'"
         :label="t('routines.wizard.copySource')"
         :description="scopedT('wizard.copySourceHint')"
       >

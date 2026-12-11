@@ -60,7 +60,6 @@
       "step1": "Punto de partida",
       "step2": "Datos de la fase",
       "step3": "Rutina",
-      "soon": "Próximamente",
       "startCards": {
         "new": {
           "title": "Nueva fase",
@@ -72,13 +71,16 @@
         },
         "template": {
           "title": "Desde plantilla",
-          "description": "Plantilla reutilizable que mantenés aparte."
+          "description": "Partís de una plantilla y la ajustás al cliente."
         }
       },
       "copySource": "Fase a copiar",
       "copySourceHint": "Se copian los días, bloques y prescripciones de las 4 semanas. El progreso del cliente no se copia.",
       "copySourcePlaceholder": "Buscar por fase o cliente…",
       "copyName": "{name} (copia)",
+      "templateSource": "Plantilla",
+      "templateSourceHint": "Se copian los días, bloques y prescripciones de las 4 semanas. Lo que ajustes en la fase no toca la plantilla.",
+      "templateSourcePlaceholder": "Buscar plantilla…",
       "confirmReplace": {
         "title": "¿Reemplazar la rutina activa?",
         "message": "{client} ya tiene una rutina activa ({name}): se va a reemplazar por esta. La anterior queda inactiva y podés reactivarla cuando quieras.",
@@ -163,7 +165,8 @@
       "deactivateError": "No se pudo desactivar la rutina",
       "activated": "Rutina activada",
       "activateError": "No se pudo activar la rutina",
-      "copySourceError": "No se pudo cargar la fase a copiar"
+      "copySourceError": "No se pudo cargar la fase a copiar",
+      "templateSourceError": "No se pudo cargar la plantilla"
     }
   }
 }
