@@ -309,18 +309,29 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                       v-if="!scheme"
                       :text="t('routines.builder.notApplicable', { n: startWeek })"
                     >
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.roundsHeader', { letter: blockLetter, n: week })
+                        "
                         class="text-dimmed ring-accented bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-not-allowed justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
-                        >—</span
                       >
+                        —
+                      </button>
                     </UTooltip>
                     <UTooltip v-else-if="isRoundsLocked(scheme)" :text="roundsLockReason(scheme)">
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.roundsHeader', { letter: blockLetter, n: week })
+                        "
                         class="text-dimmed ring-accented bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-not-allowed items-center justify-center gap-1 rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         <UIcon name="i-lucide-lock" class="size-3" />
                         {{ roundsPreview(scheme) }}
-                      </span>
+                      </button>
                     </UTooltip>
                     <UPopover
                       v-else
@@ -534,19 +545,29 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                       v-if="!scheme"
                       :text="t('routines.builder.notApplicable', { n: startWeek })"
                     >
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.cellLabel', { name: exerciseName(exercise), n: week })
+                        "
                         class="text-dimmed bg-macross-gray-950 ring-accented font-logo inline-flex min-w-13 cursor-not-allowed justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         —
-                      </span>
+                      </button>
                     </UTooltip>
                     <UTooltip v-else-if="isLocked(scheme)" :text="lockReason(scheme)">
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.cellLabel', { name: exerciseName(exercise), n: week })
+                        "
                         class="text-dimmed bg-macross-gray-950 ring-accented font-logo inline-flex min-w-13 cursor-not-allowed items-center justify-center gap-1 rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         <UIcon name="i-lucide-lock" class="size-3" />
                         {{ cellPreview(scheme) }}
-                      </span>
+                      </button>
                     </UTooltip>
                     <UPopover
                       v-else

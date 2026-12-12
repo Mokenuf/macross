@@ -1,10 +1,12 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
-import { rows } from './api'
+import { e2eClientId, rows } from './api'
+import { editAmount, editRounds, pickExercise } from './builder'
 import { EXERCISES, type E2EExercise } from './data'
-import { ACCOUNTS, TRAINER_URL } from './env'
+import { TRAINER_URL } from './env'
 import { expect, test } from './fixtures'
 import { open } from './navigation'
+import { chooseOption, fillNumber } from './ui'
 
 const REST_SECONDS = 60
 const PLANK_SECONDS = 30
@@ -148,12 +150,8 @@ test('el trainer arma una fase y el cliente la ejecuta', async ({ clientPage, tr
 })
 
 async function deactivateActiveRoutines(request: APIRequestContext) {
-  const clients = await rows<{ id: string; email: string }>(request, '/api/clients')
-  const client = clients.find(c => c.email === ACCOUNTS.client)
-  expect(client, `falta ${ACCOUNTS.client} en el seed`).toBeTruthy()
-
   const active = await rows<{ nanoId: string }>(request, '/api/routines', {
-    clientId: client!.id,
+    clientId: await e2eClientId(request),
     status: 'active',
   })
   await Promise.all(
@@ -164,44 +162,6 @@ async function deactivateActiveRoutines(request: APIRequestContext) {
       expect(response.ok(), await response.text()).toBe(true)
     }),
   )
-}
-
-async function pickExercise(combobox: Locator, exercise: E2EExercise) {
-  await combobox.click()
-  await combobox.fill(exercise.nameEs)
-  await chooseOption(combobox.page(), exercise.nameEs)
-}
-
-// Mientras el listbox se cierra, Reka deja el resto de la page inerte: lo que se tipee se pierde.
-async function chooseOption(page: Page, name: string) {
-  await page.getByRole('option', { name, exact: true }).click()
-  await expect(page.getByRole('listbox')).toBeHidden()
-}
-
-// Una sola celda por fila: la semana 1, y "Aplicar a las siguientes" llena el resto.
-async function editRounds(block: Locator, letter: string, fields: Record<string, number>) {
-  await block.getByRole('button', { name: `Bloque ${letter} · Sem 1` }).click()
-  const popover = block.page().getByRole('dialog')
-  for (const [label, value] of Object.entries(fields)) {
-    // oxlint-disable-next-line no-await-in-loop -- los campos se llenan de a uno
-    await fillNumber(popover.getByLabel(label), value)
-  }
-  await popover.getByRole('button', { name: 'Aplicar a las siguientes' }).click()
-  await expect(popover).toBeHidden()
-}
-
-async function editAmount(block: Locator, exercise: E2EExercise, amount: string) {
-  await block.getByRole('button', { name: `${exercise.nameEs} · Sem 1` }).click()
-  const popover = block.page().getByRole('dialog')
-  await popover.getByRole('textbox').fill(amount)
-  await popover.getByRole('button', { name: 'Aplicar a las siguientes' }).click()
-  await expect(popover).toBeHidden()
-}
-
-// El NumberField de Reka aplica el valor en blur o Enter, no al tipear.
-async function fillNumber(input: Locator, value: number) {
-  await input.fill(String(value))
-  await input.press('Enter')
 }
 
 // La fase tiene un solo día: cerrarlo es lo que pasa el cursor a la semana siguiente.
