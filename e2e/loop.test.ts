@@ -139,15 +139,43 @@ test('el trainer arma una fase y el cliente la ejecuta', async ({ clientPage, tr
     ).toBeVisible()
   })
 
-  await test.step('semana 2: "la vez pasada" muestra el peso de la semana 1', async () => {
+  // Regresión: "la vez pasada" llegaba después del tipeo y pisaba el peso (UInputNumber no pasa lo
+  // tipeado al modelo hasta Enter). Retener la respuesta fuerza ese orden en vez de esperar la carrera.
+  await test.step('semana 2: "la vez pasada" no pisa el peso que se está tipeando', async () => {
+    // Entero: en es-AR un decimal se tipea con coma.
+    const typed = weight + 5
+    const release = await holdResponses(clientPage, '/api/workout-logs/last')
+
     await open(clientPage, '/plan')
     await startDay(clientPage, 2)
-
     await expectExercise(clientPage, EXERCISES.bench)
+    await clientPage.getByLabel('Peso').fill(String(typed))
+
+    release()
+    await expect(clientPage.getByText(/La vez pasada:/)).toContainText(`${weight} kg`)
+    await clientPage.getByLabel('Peso').press('Enter')
+    await expect(clientPage.getByLabel('Peso')).toHaveValue(String(typed))
+    await logSet(clientPage, () => completeSet(clientPage))
+  })
+
+  await test.step('semana 2: sin tocar el peso, lo siembra "la vez pasada"', async () => {
+    await expectExercise(clientPage, EXERCISES.row)
     await expect(clientPage.getByText(/La vez pasada:/)).toContainText(`${weight} kg`)
     await expect(clientPage.getByLabel('Peso')).toHaveValue(String(weight))
   })
 })
+
+async function holdResponses(page: Page, pathname: string) {
+  const { promise: released, resolve } = Promise.withResolvers<void>()
+  await page.route(
+    url => url.pathname === pathname,
+    async route => {
+      await released
+      await route.continue()
+    },
+  )
+  return resolve
+}
 
 async function deactivateActiveRoutines(request: APIRequestContext) {
   const active = await rows<{ nanoId: string }>(request, '/api/routines', {
