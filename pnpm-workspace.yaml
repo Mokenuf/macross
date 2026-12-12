@@ -5,3 +5,11 @@ packages:
 
 # 7 días. Espejo del `cooldown` de .github/dependabot.yml: cambiar uno obliga a cambiar el otro.
 minimumReleaseAge: 10080
+
+# El install falla con una dependencia con build script que no esté acá. Los tres se salteaban desde
+# pnpm 10 con todo andando: traen binarios prearmados por plataforma (esbuild, @parcel/watcher) o
+# defaults que ya son los de Vue 3 (vue-demi). Uno nuevo se decide antes de sumarlo como `true`.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  vue-demi: false
