@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "commitizen": "^5.1.0",
-    "cz-conventional-changelog": "^5.0.1",
+    "cz-conventional-changelog": "^6.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "oxfmt": "^0.81.0",
