@@ -198,7 +198,11 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
 </script>
 
 <template>
-  <div class="border-default overflow-hidden rounded-lg border">
+  <div
+    role="group"
+    :aria-label="t('routines.builder.block', { letter: blockLetter })"
+    class="border-default overflow-hidden rounded-lg border"
+  >
     <UCollapsible v-model:open="open" :unmount-on-hide="false">
       <div
         class="bg-primary/8 flex cursor-pointer items-center gap-2.5 px-3 py-2"
@@ -305,26 +309,41 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                       v-if="!scheme"
                       :text="t('routines.builder.notApplicable', { n: startWeek })"
                     >
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.roundsHeader', { letter: blockLetter, n: week })
+                        "
                         class="text-dimmed ring-accented bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-not-allowed justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
-                        >—</span
                       >
+                        —
+                      </button>
                     </UTooltip>
                     <UTooltip v-else-if="isRoundsLocked(scheme)" :text="roundsLockReason(scheme)">
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.roundsHeader', { letter: blockLetter, n: week })
+                        "
                         class="text-dimmed ring-accented bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-not-allowed items-center justify-center gap-1 rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         <UIcon name="i-lucide-lock" class="size-3" />
                         {{ roundsPreview(scheme) }}
-                      </span>
+                      </button>
                     </UTooltip>
                     <UPopover
                       v-else
                       :open="isEditing(ROUNDS_ROW, week)"
                       @update:open="isOpen => toggleCell(ROUNDS_ROW, scheme, isOpen)"
                     >
-                      <span
-                        class="bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-pointer justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring transition-colors ring-inset"
+                      <button
+                        type="button"
+                        :aria-label="
+                          t('routines.builder.roundsHeader', { letter: blockLetter, n: week })
+                        "
+                        class="bg-macross-gray-950 font-logo inline-flex min-w-13 justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring transition-colors ring-inset"
                         :class="
                           isEditing(ROUNDS_ROW, week)
                             ? 'text-macross-bronze-soft ring-primary'
@@ -332,7 +351,7 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                         "
                       >
                         {{ roundsPreview(scheme) }}
-                      </span>
+                      </button>
 
                       <template #content>
                         <div class="w-64 space-y-3 p-3">
@@ -351,13 +370,24 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                                   : t('routines.builder.sets')
                               }}
                             </span>
-                            <UInputNumber v-model="scheme.sets" :min="1" size="sm" class="w-28" />
+                            <UInputNumber
+                              v-model="scheme.sets"
+                              :min="1"
+                              :aria-label="
+                                isGrouped
+                                  ? t('routines.builder.rounds')
+                                  : t('routines.builder.sets')
+                              "
+                              size="sm"
+                              class="w-28"
+                            />
                           </div>
                           <div class="flex items-center justify-between gap-3">
                             <span class="text-muted text-xs">{{ t('routines.builder.rest') }}</span>
                             <UInputNumber
                               v-model="scheme.restSeconds"
                               :min="0"
+                              :aria-label="t('routines.builder.rest')"
                               :placeholder="t('routines.builder.restPlaceholder')"
                               size="sm"
                               class="w-28"
@@ -370,6 +400,7 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                             <UInputNumber
                               v-model="scheme.transitionSeconds"
                               :min="0"
+                              :aria-label="t('routines.builder.transition')"
                               :placeholder="t('routines.builder.transitionPlaceholder')"
                               size="sm"
                               class="w-28"
@@ -514,27 +545,44 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                       v-if="!scheme"
                       :text="t('routines.builder.notApplicable', { n: startWeek })"
                     >
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.cellLabel', { name: exerciseName(exercise), n: week })
+                        "
                         class="text-dimmed bg-macross-gray-950 ring-accented font-logo inline-flex min-w-13 cursor-not-allowed justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         —
-                      </span>
+                      </button>
                     </UTooltip>
                     <UTooltip v-else-if="isLocked(scheme)" :text="lockReason(scheme)">
-                      <span
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        :aria-label="
+                          t('routines.builder.cellLabel', { name: exerciseName(exercise), n: week })
+                        "
                         class="text-dimmed bg-macross-gray-950 ring-accented font-logo inline-flex min-w-13 cursor-not-allowed items-center justify-center gap-1 rounded-sm px-2.5 py-2 text-lg leading-none ring ring-inset"
                       >
                         <UIcon name="i-lucide-lock" class="size-3" />
                         {{ cellPreview(scheme) }}
-                      </span>
+                      </button>
                     </UTooltip>
                     <UPopover
                       v-else
                       :open="isEditing(ei, scheme.weekNumber)"
                       @update:open="isOpen => toggleCell(ei, scheme, isOpen)"
                     >
-                      <span
-                        class="bg-macross-gray-950 font-logo inline-flex min-w-13 cursor-pointer justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring transition-colors ring-inset"
+                      <button
+                        type="button"
+                        :aria-label="
+                          t('routines.builder.cellLabel', {
+                            name: exerciseName(exercise),
+                            n: scheme.weekNumber,
+                          })
+                        "
+                        class="bg-macross-gray-950 font-logo inline-flex min-w-13 justify-center rounded-sm px-2.5 py-2 text-lg leading-none ring transition-colors ring-inset"
                         :class="
                           isEditing(ei, scheme.weekNumber)
                             ? 'text-macross-bronze-soft ring-primary'
@@ -542,7 +590,7 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                         "
                       >
                         {{ cellPreview(scheme) }}
-                      </span>
+                      </button>
 
                       <template #content>
                         <div class="w-60 space-y-3 p-3">
@@ -574,6 +622,7 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                               </span>
                               <UInput
                                 :model-value="reps"
+                                :aria-label="t('routines.builder.setLabel', { n: i + 1 })"
                                 :placeholder="t('routines.builder.repsPlaceholder')"
                                 size="sm"
                                 class="w-28"
@@ -585,6 +634,7 @@ const TYPES: BlockType[] = [BlockTypes.single, BlockTypes.superset, BlockTypes.d
                             <span class="text-muted text-xs">{{ amountLabel(exercise) }}</span>
                             <UInput
                               v-model="scheme.reps"
+                              :aria-label="amountLabel(exercise)"
                               :placeholder="t('routines.builder.repsPlaceholder')"
                               size="sm"
                               class="w-28"

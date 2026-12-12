@@ -51,6 +51,7 @@ function onLimitChange(value: AcceptableValue | undefined) {
         <span class="text-muted text-sm">{{ t('common.pagination.perPage') }}</span>
         <USelectMenu
           :model-value="limit"
+          :aria-label="t('common.pagination.perPage')"
           :items="limitOptions"
           value-key="value"
           :search-input="false"

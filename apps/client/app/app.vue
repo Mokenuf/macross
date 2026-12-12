@@ -18,9 +18,11 @@ onMounted(() => {
 <template>
   <UApp :locale="locales[locale]">
     <NuxtPwaAssets />
-    <AppSplash v-if="booting" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <!-- Después del layout: su UIcon es asíncrono solo en SSR y, adelante, corre el prefijo de useId
+         de la page; los label quedaban apuntando a ids que los input ya no tenían. -->
+    <AppSplash v-if="booting" />
   </UApp>
 </template>

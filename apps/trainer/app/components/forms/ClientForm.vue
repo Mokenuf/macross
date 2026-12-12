@@ -98,6 +98,7 @@ function onSubmit(event: FormSubmitEvent<CreateClient | UpdateClient>) {
     <UFormField v-if="isManager" :label="t('clients.form.trainer')" name="trainerId" required>
       <USelectMenu
         v-model="selectedTrainer"
+        :aria-label="t('clients.form.trainer')"
         :items="trainerItems"
         by="id"
         label-key="fullName"
@@ -156,6 +157,7 @@ function onSubmit(event: FormSubmitEvent<CreateClient | UpdateClient>) {
       <UFormField :label="t('clients.form.level')" name="level">
         <USelectMenu
           v-model="state.level"
+          :aria-label="t('clients.form.level')"
           :items="levelOptions"
           value-key="value"
           :search-input="false"
@@ -166,6 +168,7 @@ function onSubmit(event: FormSubmitEvent<CreateClient | UpdateClient>) {
       <UFormField :label="t('clients.form.goals')" name="goal">
         <USelectMenu
           v-model="state.goal"
+          :aria-label="t('clients.form.goals')"
           :items="goalOptions"
           value-key="value"
           multiple

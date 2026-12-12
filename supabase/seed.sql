@@ -1,7 +1,7 @@
 -- Seed del entorno local. Lo corre `pnpm db:reset` después de las migraciones.
 -- No hace falta que sea idempotente: db reset recrea la base antes de llegar acá.
 --
--- Contraseña de las tres cuentas: Macross$1234
+-- Contraseña de las cuatro cuentas: Macross$1234
 --
 -- Direcciones ficticias (@macross.local) y no las reales de nadie: el repo es
 -- público, y no hacen falta. Mailpit ataja TODO el correo del stack local sin
@@ -11,6 +11,9 @@
 -- El cliente cuelga del TRAINER y no del manager a propósito: es lo único que
 -- ejercita el scoping `trainer_id = auth.uid()` (listados, sidebar por rol, 403
 -- al borrar un manager).
+--
+-- `e2e-client` es del E2E (`e2e/`): el loop le activa fases, y con el cliente de
+-- arriba le pisaría la activa a quien esté probando a mano.
 
 insert into auth.users (
   instance_id,
@@ -58,6 +61,19 @@ values
     'authenticated',
     'authenticated',
     'client@macross.local',
+    extensions.crypt('Macross$1234', extensions.gen_salt('bf')),
+    now(),
+    '{"provider":"email","providers":["email"]}',
+    '{}',
+    now(),
+    now()
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    'a1bdcaf1-e224-419e-97f4-bf5aa8ddca57',
+    'authenticated',
+    'authenticated',
+    'e2e-client@macross.local',
     extensions.crypt('Macross$1234', extensions.gen_salt('bf')),
     now(),
     '{"provider":"email","providers":["email"]}',
@@ -120,15 +136,28 @@ insert into public.clients (
   goal,
   desired_weekly_frequency
 )
-values (
-  '506cab7a-5ea4-4a02-b8fe-e29fad40dfbc',
-  '2aec9563-71cf-4f4b-a356-2f48d95fb807',
-  'Cliente Local',
-  'client@macross.local',
-  '1990-03-14',
-  78.50,
-  178,
-  'intermediate',
-  array['hypertrophy', 'strength'],
-  3
-);
+values
+  (
+    '506cab7a-5ea4-4a02-b8fe-e29fad40dfbc',
+    '2aec9563-71cf-4f4b-a356-2f48d95fb807',
+    'Cliente Local',
+    'client@macross.local',
+    '1990-03-14',
+    78.50,
+    178,
+    'intermediate',
+    array['hypertrophy', 'strength'],
+    3
+  ),
+  (
+    'a1bdcaf1-e224-419e-97f4-bf5aa8ddca57',
+    '2aec9563-71cf-4f4b-a356-2f48d95fb807',
+    'Cliente E2E',
+    'e2e-client@macross.local',
+    '1992-07-01',
+    80.00,
+    180,
+    'intermediate',
+    array['strength'],
+    3
+  );
