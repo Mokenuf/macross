@@ -3,4 +3,5 @@ packages:
   - packages/*
   - e2e
 
-minimumReleaseAge: 10080 # 7 días
+# 7 días. Espejo del `cooldown` de .github/dependabot.yml: cambiar uno obliga a cambiar el otro.
+minimumReleaseAge: 10080
