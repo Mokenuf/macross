@@ -5,10 +5,10 @@ import type { BreadcrumbItem } from '@nuxt/ui'
 import type { Filter } from '@/types/base-filters'
 import type { TableAction, TableColumn } from '@/types/base-table'
 
-const { t } = useI18n()
-
 definePageMeta({ layout: 'admin', middleware: 'auth', title: 'trainers.title' })
 
+const { formatDate } = useFormatDate()
+const { t } = useI18n()
 const { trainers, pagination, counts, loading, page, limit, search, role } = useGetTrainerList()
 const { remove } = useDeleteTrainer()
 const { data: user } = useGetMe()
@@ -73,7 +73,7 @@ const columns = computed<TableColumn<Trainer>[]>(() => [
   {
     accessorKey: 'createdAt',
     header: t('trainers.columns.createdAt'),
-    cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString('es-AR'),
+    cell: ({ row }) => formatDate(row.original.createdAt),
   },
 ])
 
