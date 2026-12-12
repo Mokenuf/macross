@@ -463,6 +463,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
           />
           <USelectMenu
             :model-value="copySource"
+            :aria-label="t('routines.wizard.templateSource')"
             :items="sources"
             by="id"
             label-key="name"
@@ -480,6 +481,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       >
         <USelectMenu
           :model-value="copySource"
+          :aria-label="t('routines.wizard.copySource')"
           :items="sources"
           by="id"
           label-key="name"
@@ -497,6 +499,7 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       <UFormField v-if="!template" :label="t('routines.form.client')" class="sm:col-span-2">
         <USelectMenu
           v-model="selectedClient"
+          :aria-label="t('routines.form.client')"
           :items="clients"
           by="id"
           label-key="fullName"

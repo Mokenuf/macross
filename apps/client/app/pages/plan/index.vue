@@ -9,7 +9,10 @@ definePageMeta({
 })
 
 const { routine, loading } = useGetActiveRoutine()
-const { currentWeek, isPhaseDone, setWeek, suggestedDay, week } = usePlanCursor()
+const { currentWeek, isPhaseDone, releaseSessionWeek, setWeek, suggestedDay, week } =
+  usePlanCursor()
+
+releaseSessionWeek()
 
 useHead({ title: t('plan.title') })
 

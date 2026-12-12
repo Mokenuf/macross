@@ -17,6 +17,11 @@ export function usePlanCursor() {
     return currentWeek.value
   })
 
+  // La sesión fija su semana al registrar: la última serie de la semana mueve el cursor, y sin esto
+  // el "siguiente paso" y el "Después:" saltaban a la semana siguiente en vez de cerrar el día.
+  const pinned = useState<number | null>('plan-session-week', () => null)
+  const sessionWeek = computed(() => pinned.value ?? week.value)
+
   const suggestedDay = computed(
     () => routine.value?.days?.find(day => !isDayDone(day, week.value)) ?? null,
   )
@@ -25,5 +30,22 @@ export function usePlanCursor() {
     override.value = value
   }
 
-  return { currentWeek, isPhaseDone, setWeek, suggestedDay, week }
+  function pinSessionWeek() {
+    pinned.value = sessionWeek.value
+  }
+
+  function releaseSessionWeek() {
+    pinned.value = null
+  }
+
+  return {
+    currentWeek,
+    isPhaseDone,
+    pinSessionWeek,
+    releaseSessionWeek,
+    sessionWeek,
+    setWeek,
+    suggestedDay,
+    week,
+  }
 }

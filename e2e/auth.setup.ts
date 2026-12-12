@@ -1,5 +1,6 @@
-import { expect, test as setup, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test as setup, type Page } from '@playwright/test'
 
+import { rows } from './api'
 import { EXERCISES } from './data'
 import { ACCOUNTS, AUTH_STATE, CLIENT_URL, LOCAL_SUPABASE_HOST, PASSWORD, TRAINER_URL } from './env'
 import { open } from './navigation'
@@ -67,10 +68,4 @@ async function login(page: Page, baseURL: string, email: string) {
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await page.waitForURL(url => !url.pathname.startsWith('/auth'))
-}
-
-async function rows<T>(request: APIRequestContext, path: string): Promise<T[]> {
-  const response = await request.get(`${TRAINER_URL}${path}`, { params: { limit: 100 } })
-  expect(response.ok(), await response.text()).toBe(true)
-  return ((await response.json()) as { rows: T[] }).rows
 }

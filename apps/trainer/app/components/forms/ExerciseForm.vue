@@ -148,6 +148,7 @@ function onSubmit(event: FormSubmitEvent<CreateExercise>) {
     <UFormField :label="t('exercises.form.muscleGroup')" name="muscleGroupIds">
       <USelectMenu
         v-model="selectedMuscleGroups"
+        :aria-label="t('exercises.form.muscleGroup')"
         v-model:search-term="muscleGroupsSearchTerm"
         :search-input="{
           placeholder: t('exercises.filters.searchPlaceholder'),
@@ -168,6 +169,7 @@ function onSubmit(event: FormSubmitEvent<CreateExercise>) {
     <UFormField :label="t('exercises.form.equipment')" name="equipmentId">
       <USelectMenu
         v-model="selectedEquipment"
+        :aria-label="t('exercises.form.equipment')"
         v-model:search-term="equipmentSearchTerm"
         :search-input="{
           placeholder: t('exercises.filters.searchPlaceholder'),
@@ -187,6 +189,7 @@ function onSubmit(event: FormSubmitEvent<CreateExercise>) {
     <UFormField :label="t('exercises.form.unit')" name="unitId" required>
       <USelectMenu
         v-model="state.unitId"
+        :aria-label="t('exercises.form.unit')"
         :items="units"
         value-key="id"
         :label-key="nameKey"

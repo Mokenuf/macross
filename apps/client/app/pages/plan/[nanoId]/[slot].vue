@@ -14,11 +14,14 @@ const { isUnsynced, logSet, retryUnsynced, unsyncedCount } = useLogSet()
 const { add, isFinalCountdown, isRunning, kind, onEnd, progress, remaining, skip, start } =
   useWorkoutTimer()
 const reps = ref('')
+const repsId = useId()
 const { routine, loading } = useGetActiveRoutine()
 const selectedSet = ref(1)
 const { t } = useI18n()
-const { week } = usePlanCursor()
+const { pinSessionWeek, sessionWeek: week } = usePlanCursor()
 const weight = ref<number | undefined>()
+const weightId = useId()
+const weightTouched = ref(false)
 
 const upcoming = ref<SessionStep | null>(null)
 // Solo la page que anunció el destino lo cumple: una re-creada a mitad de la pausa no lo conoce.
@@ -189,9 +192,10 @@ watch(
 
 watch([selectedSet, scheme], seedInputs, { immediate: true })
 
-// La vez pasada llega después del montaje: solo siembra si el peso sigue intacto.
+// La vez pasada llega después del montaje: solo siembra si el peso sigue intacto. Lo tipeado no
+// llega al modelo hasta el blur, así que un campo enfocado cuenta como tocado.
 watch(lastWorkout, last => {
-  if (weight.value === undefined) weight.value = last?.weightKg ?? undefined
+  if (weight.value === undefined && !weightTouched.value) weight.value = last?.weightKg ?? undefined
 })
 
 onEnd(end => {
@@ -222,6 +226,7 @@ function setChipClass(setNumber: number): string {
 
 // Mismo peso y mismas reps en todas las series salvo cambio explícito: el caso normal es un tap.
 function seedInputs() {
+  weightTouched.value = false
   const own = logFor(selectedSet.value)
   const previous = logs.value.findLast(l => l.setNumber < selectedSet.value)
 
@@ -235,6 +240,7 @@ function saveSet(completed: boolean) {
 
   const wasCompleted = selectedLog.value?.completed ?? false
 
+  pinSessionWeek()
   logSet({
     routineExerciseSchemeId: scheme.value.id,
     setNumber: selectedSet.value,
@@ -250,6 +256,7 @@ function saveSet(completed: boolean) {
 function completeSet(setNumber: number, seconds: number) {
   if (!scheme.value) return
 
+  pinSessionWeek()
   logSet({
     routineExerciseSchemeId: scheme.value.id,
     setNumber,
@@ -371,10 +378,14 @@ const WEIGHT_STEP = 2.5
       <div v-if="scheme" class="space-y-3">
         <div class="grid grid-cols-3 gap-3">
           <div class="col-span-2">
-            <p class="text-dimmed mb-1 text-[10px] font-semibold tracking-widest uppercase">
+            <label
+              :for="weightId"
+              class="text-dimmed mb-1 block text-[10px] font-semibold tracking-widest uppercase"
+            >
               {{ t('plan.exercise.weight') }}
-            </p>
+            </label>
             <UInputNumber
+              :id="weightId"
               :model-value="weight"
               size="xl"
               :min="0"
@@ -382,16 +393,21 @@ const WEIGHT_STEP = 2.5
               :step="WEIGHT_STEP"
               :step-snapping="false"
               @update:model-value="onWeightInput"
+              @focus="weightTouched = true"
               placeholder="—"
               class="w-full"
               :ui="{ base: 'font-logo text-3xl text-center' }"
             />
           </div>
           <div>
-            <p class="text-dimmed mb-1 text-[10px] font-semibold tracking-widest uppercase">
+            <label
+              :for="repsId"
+              class="text-dimmed mb-1 block text-[10px] font-semibold tracking-widest uppercase"
+            >
               {{ unitName }}
-            </p>
+            </label>
             <UInput
+              :id="repsId"
               v-model="reps"
               size="xl"
               inputmode="numeric"

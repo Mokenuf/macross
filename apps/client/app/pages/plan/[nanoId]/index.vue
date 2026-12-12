@@ -9,7 +9,7 @@ definePageMeta({
 })
 
 const { routine, loading } = useGetActiveRoutine()
-const { week } = usePlanCursor()
+const { sessionWeek: week } = usePlanCursor()
 
 const nanoId = computed(() => String(route.params.nanoId))
 const day = computed(() => routine.value?.days?.find(d => d.nanoId === nanoId.value) ?? null)

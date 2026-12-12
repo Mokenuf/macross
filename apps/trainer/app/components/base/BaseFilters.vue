@@ -136,6 +136,7 @@ syncDraft()
         />
         <USelectMenu
           v-else-if="filter.type === 'select'"
+          :aria-label="filter.label"
           class="max-w-64 min-w-40"
           :clear="{ size: 'xs' }"
           :ui="{ itemTrailingIcon: filter.multiple ? 'hidden' : undefined }"

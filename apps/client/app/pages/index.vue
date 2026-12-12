@@ -7,8 +7,10 @@ definePageMeta({
 })
 
 const { routine, loading } = useGetActiveRoutine()
-const { isPhaseDone, suggestedDay, week } = usePlanCursor()
+const { isPhaseDone, releaseSessionWeek, suggestedDay, week } = usePlanCursor()
 const { profile } = useGetProfile()
+
+releaseSessionWeek()
 
 const firstName = computed(() => profile.value?.fullName.split(' ')[0] ?? '')
 
