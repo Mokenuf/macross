@@ -56,7 +56,7 @@ export default defineNuxtConfig({
       background_color: '#0c0b09',
       theme_color: '#0c0b09',
     },
-    workbox: {
+    generateSW: {
       globPatterns: ['**/*.{js,css,svg,png,ico,woff2}'],
     },
     devOptions: { enabled: false },

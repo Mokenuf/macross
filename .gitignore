@@ -40,3 +40,4 @@ apps/client/public/pwa-*.png
 apps/client/public/maskable-icon-*.png
 apps/client/public/apple-touch-icon-*.png
 apps/client/public/favicon.ico
+.vercel

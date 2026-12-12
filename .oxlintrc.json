@@ -10,7 +10,8 @@
     "typescript/consistent-type-imports": "error",
     "eslint/no-console": ["warn", { "allow": ["warn", "error"] }],
     "eslint/no-unused-vars": "error",
-    "unicorn/consistent-function-scoping": "off"
+    "unicorn/consistent-function-scoping": "off",
+    "oxc/no-map-spread": "off"
   },
   "ignorePatterns": ["node_modules", ".nuxt", ".output", "dist", ".turbo"]
 }

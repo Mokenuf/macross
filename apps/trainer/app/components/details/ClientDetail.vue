@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Client } from '@macross/shared'
-import { differenceInYears } from 'date-fns'
+import { ageFromBirthDate } from '@macross/shared'
 
 interface ClientDetailProps {
   client: Client
@@ -12,9 +12,7 @@ const { t } = useI18n()
 const { formatDate } = useFormatDate()
 const { levelLabels, goalLabels } = useClientOptions()
 
-const age = computed(() =>
-  client.birthDate ? differenceInYears(new Date(), new Date(client.birthDate)) : null,
-)
+const age = computed(() => (client.birthDate ? ageFromBirthDate(client.birthDate) : null))
 
 const hasKpis = computed(
   () =>
