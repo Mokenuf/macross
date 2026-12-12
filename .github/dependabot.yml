@@ -24,6 +24,10 @@ updates:
       # Se saca cuando Volar/vue-tsc lo soporten, y ahí se migran los tres workspaces juntos.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Los tipos siguen al Node de .nvmrc: con un major más nuevo, el typecheck acepta APIs que en
+      # runtime no existen. Suben a mano, junto con Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     # Dependabot mete cada paquete en su grupo más específico, y uno con `update-types` le gana a uno
     # solo de `patterns`: el catch-all excluye todo lo de los otros grupos, o los parte en cada minor.
     # Al sumar un grupo, sumarlo al exclude. Los grupos de `patterns` juntan también los majors; un
