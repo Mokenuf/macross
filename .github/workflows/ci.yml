@@ -2,17 +2,21 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [development, main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Un push nuevo a `main` no corta el check del anterior a mitad.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ci:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # Dummies válidas por formato: las consume el build de Nuxt (T3 Env + módulo Supabase)
       # y el smoke test, que levanta el server con estas mismas env. No se conecta a nada:
@@ -23,9 +27,9 @@ jobs:
       NUXT_TRAINER_APP_URL: https://trainer.example.com
       NUXT_CLIENT_APP_URL: https://client.example.com
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -99,8 +103,12 @@ jobs:
           echo "manifest OK ($href → HTTP $code)"
 
   e2e:
-    # Solo hacia `main`: si el CI se abre a PRs a `development`, el E2E no entra solo ahí.
-    if: github.event_name == 'push' || github.base_ref == 'main'
+    # Hacia `main`, y en los PRs de Dependabot aunque vayan a `development`: un bump es lo que más
+    # rompe en runtime. Por autor del PR y no por `github.actor`, que cambia si un humano pushea al PR.
+    if: >-
+      github.event_name == 'push' ||
+      (!github.event.pull_request.draft &&
+       (github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -108,9 +116,9 @@ jobs:
       NUXT_TRAINER_APP_URL: http://localhost:3100
       NUXT_CLIENT_APP_URL: http://localhost:3101
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -130,7 +138,7 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @macross/e2e exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
