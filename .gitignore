@@ -30,6 +30,11 @@ CLAUDE.md
 # Supabase
 supabase/.temp/
 
+# Playwright — .auth guarda las cookies de sesión de cada rol
+e2e/.auth/
+e2e/test-results/
+e2e/playwright-report/
+
 # Assets — derivados de public/source.svg (los genera @vite-pwa/assets-generator en el build)
 apps/client/public/pwa-*.png
 apps/client/public/maskable-icon-*.png

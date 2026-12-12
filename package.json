@@ -13,6 +13,7 @@
     "test:shared": "turbo run test --filter=@macross/shared",
     "test:trainer": "turbo run test --filter=@macross/trainer",
     "test:client": "turbo run test --filter=@macross/client",
+    "test:e2e": "pnpm --filter @macross/e2e test:e2e",
     "db:generate": "supabase gen types typescript --local --schema public > packages/shared/types/database.ts && oxfmt --write packages/shared/types/database.ts",
     "db:generate:prod": "supabase gen types typescript --project-id zxztpzsavoqykbbokget --schema public > packages/shared/types/database.ts && oxfmt --write packages/shared/types/database.ts",
     "db:start": "supabase start",
