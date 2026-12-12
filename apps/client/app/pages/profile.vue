@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ClientGoal, ClientLevel } from '@macross/shared'
-import { differenceInYears } from 'date-fns'
+import { ageFromBirthDate } from '@macross/shared'
 
 definePageMeta({
   middleware: 'auth',
@@ -43,9 +43,7 @@ const initials = computed(() => {
 })
 
 const age = computed(() =>
-  profile.value?.birthDate
-    ? differenceInYears(new Date(), new Date(profile.value.birthDate))
-    : null,
+  profile.value?.birthDate ? ageFromBirthDate(profile.value.birthDate) : null,
 )
 
 const kpis = computed(() =>
