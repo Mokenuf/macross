@@ -1,0 +1,76 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    # Un solo lockfile en la raíz: cubre los cuatro workspaces.
+    directory: /
+    # Domingo a la noche: el lote llega al lunes con el CI ya corrido.
+    schedule:
+      interval: weekly
+      day: sunday
+      time: '20:00'
+      timezone: America/Argentina/Buenos_Aires
+    # Espejo de `minimumReleaseAge` en pnpm-workspace.yaml: si no coinciden, pnpm resuelve otra
+    # versión que la del título del PR.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    # Los commits del bot no pasan por husky: esto es lo único que los mantiene en Conventional Commits.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    # Dependabot mete cada paquete en su grupo más específico, y uno con `update-types` le gana a uno
+    # solo de `patterns`: el catch-all excluye todo lo de los otros grupos, o los parte en cada minor.
+    # Al sumar un grupo, sumarlo al exclude. Los grupos de `patterns` juntan también los majors; un
+    # major fuera de ellos llega en un PR suelto, para que si rompe no frene al resto.
+    groups:
+      nuxt:
+        patterns: [nuxt, '@nuxt/*', vue, vue-router]
+      supabase:
+        patterns: [supabase, '@supabase/*']
+      vitest:
+        patterns: [vitest, '@vitest/*']
+      oxc:
+        patterns: [oxlint, oxfmt]
+      turbo:
+        patterns: [turbo]
+      # core, integrations y nuxt exigen el mismo major entre sí.
+      vueuse:
+        patterns: ['@vueuse/*']
+      # El módulo de Nuxt y el plugin de Vite tienen que quedar alineados.
+      pwa:
+        patterns: ['@vite-pwa/*', vite-plugin-pwa]
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns:
+          - nuxt
+          - '@nuxt/*'
+          - vue
+          - vue-router
+          - supabase
+          - '@supabase/*'
+          - vitest
+          - '@vitest/*'
+          - oxlint
+          - oxfmt
+          - turbo
+          - '@vueuse/*'
+          - '@vite-pwa/*'
+          - vite-plugin-pwa
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      time: '20:00'
+      timezone: America/Argentina/Buenos_Aires
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    # El major de una action llega solo: si rompe, se sabe cuál fue.
+    groups:
+      github-actions:
+        update-types: [minor, patch]
