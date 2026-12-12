@@ -20,7 +20,7 @@ Dos aplicaciones en un mismo monorepo:
 | Validación | Zod + T3 Env (env vars con `env.ts`)    |
 | i18n       | `@nuxtjs/i18n` (es/en, ambas apps)      |
 | PWA        | `@vite-pwa/nuxt` (solo la app cliente)  |
-| Testing    | Vitest                                  |
+| Testing    | Vitest + Playwright (E2E)               |
 | Linter     | Oxlint                                  |
 | Formatter  | Oxfmt                                   |
 | Git hooks  | Husky + lint-staged + Commitizen        |
@@ -39,6 +39,7 @@ macross-for-progress/
 │       └── server/
 ├── packages/
 │   └── shared/           # Tipos y schemas compartidos
+├── e2e/                  # Tests E2E con Playwright (cruzan las dos apps)
 ├── supabase/
 │   ├── migrations/       # Schema versionado (fuente de verdad de la base)
 │   ├── email-templates/  # Copias versionadas de los templates de Supabase Auth
@@ -80,8 +81,9 @@ pnpm dev
 ```
 
 `pnpm db:reset` deja la base **usable**: crea las cuentas de trabajo (manager, trainer y cliente) con
-contraseña conocida, así se puede entrar a las dos apps sin pasos manuales. Las credenciales están en
-`supabase/seed.sql` — son de una base local y descartable, producción da de alta por invitación por mail.
+contraseña conocida, así se puede entrar a las dos apps sin pasos manuales, más un cliente reservado
+para los tests E2E. Las credenciales están en `supabase/seed.sql` — son de una base local y
+descartable, producción da de alta por invitación por mail.
 
 Los mails de auth (invitación, recuperación) **no salen a internet** en local: caen en **Mailpit**
 (`http://localhost:54324`), donde se pueden abrir y seguir los links.
@@ -95,8 +97,9 @@ pnpm dev:client       # Solo la PWA
 pnpm dev:trainer:prod # Dashboard contra producción (solo lectura de datos reales)
 pnpm dev:client:prod  # PWA contra producción
 pnpm build            # Build de producción
-pnpm test             # Todos los tests (via Turbo)
+pnpm test             # Tests unitarios de shared, trainer y client (via Turbo)
 pnpm test:shared      # Tests de packages/shared
+pnpm test:e2e         # Tests E2E (requieren db:start y build; no corren con pnpm test)
 pnpm db:start         # Levanta la base local en Docker
 pnpm db:stop          # Baja los contenedores
 pnpm db:status        # URLs y keys del stack local
@@ -156,6 +159,7 @@ fix/trainer/auth        ─┘
 - Schemas Zod y tipos compartidos entre las dos apps (recursos, auth, respuestas paginadas)
 - i18n de los mensajes de validación (sobre Zod v4)
 - Tests unitarios con Vitest: una suite por workspace (schemas compartidos y reglas de negocio de cada app)
+- Tests E2E con Playwright contra las dos apps buildeadas y la base local: hoy cubren el login de cada rol y que cada app cargue con su sesión
 
 ## Estado
 
