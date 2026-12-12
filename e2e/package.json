@@ -12,6 +12,6 @@
     "@macross/shared": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   }
 }
