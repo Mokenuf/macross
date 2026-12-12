@@ -124,7 +124,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Supabase local (solo lo que usa el E2E)
-        run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,analytics,vector,realtime,storage,inbucket,meta
+        # `-x` valida contra los nombres de las imágenes, no contra los del `--help` (`inbucket`, `storage`,
+        # …): un nombre que no matchea solo da un WARNING y el contenedor arranca igual.
+        run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,mailpit,postgres-meta
       - name: Env del build desde el stack local
         # Las SUPABASE_* quedan bakeadas en el .output: no sirve el build del job `ci` (dummies).
         # `status -o env` entrecomilla los valores: pasarlos crudos a GITHUB_ENV dejaría las comillas.

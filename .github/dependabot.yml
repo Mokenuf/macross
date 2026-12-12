@@ -19,6 +19,11 @@ updates:
       prefix: chore
       prefix-development: chore
       include: scope
+    ignore:
+      # TS 7 es el compilador nativo y vue-tsc todavía no lo soporta: rompe el typecheck de las apps.
+      # Se saca cuando Volar/vue-tsc lo soporten, y ahí se migran los tres workspaces juntos.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     # Dependabot mete cada paquete en su grupo más específico, y uno con `update-types` le gana a uno
     # solo de `patterns`: el catch-all excluye todo lo de los otros grupos, o los parte en cada minor.
     # Al sumar un grupo, sumarlo al exclude. Los grupos de `patterns` juntan también los majors; un
