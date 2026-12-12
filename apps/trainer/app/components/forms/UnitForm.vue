@@ -55,6 +55,7 @@ function onSubmit(event: FormSubmitEvent<CreateUnit>) {
     <UFormField :label="t('units.form.kind')" name="kind" :help="t('units.form.kindHelp')" required>
       <USelectMenu
         v-model="state.kind"
+        :aria-label="t('units.form.kind')"
         :items="kindOptions"
         value-key="value"
         :search-input="false"

@@ -159,7 +159,7 @@ fix/trainer/auth        ─┘
 - Schemas Zod y tipos compartidos entre las dos apps (recursos, auth, respuestas paginadas)
 - i18n de los mensajes de validación (sobre Zod v4)
 - Tests unitarios con Vitest: una suite por workspace (schemas compartidos y reglas de negocio de cada app)
-- Tests E2E con Playwright contra las dos apps buildeadas y la base local: hoy cubren el login de cada rol y que cada app cargue con su sesión
+- Tests E2E con Playwright contra las dos apps buildeadas y la base local: el login de cada rol y el ciclo completo, desde que el entrenador arma una fase en el dashboard hasta que el cliente la ejecuta serie por serie, cierra la semana y ve "la vez pasada" en la siguiente
 
 ## Estado
 
