@@ -43,11 +43,11 @@
   },
   "lint-staged": {
     "*.{ts,vue,js}": [
-      "pnpm exec oxlint --fix",
-      "pnpm exec oxfmt --write --no-error-on-unmatched-pattern"
+      "node node_modules/oxlint/bin/oxlint --fix",
+      "node node_modules/oxfmt/bin/oxfmt --write --no-error-on-unmatched-pattern"
     ],
     "*.{json,md,yaml}": [
-      "pnpm exec oxfmt --write --no-error-on-unmatched-pattern"
+      "node node_modules/oxfmt/bin/oxfmt --write --no-error-on-unmatched-pattern"
     ]
   },
   "config": {
