@@ -4,8 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    # TEMPORAL: `ci/e2e` solo para probar el job `e2e` antes del PR. Sacarlo antes del commit final.
-    branches: [main, ci/e2e]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
