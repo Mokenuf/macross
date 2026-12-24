@@ -29,7 +29,6 @@ const filterConfig: Filter[] = [
     key: 'search',
     label: t('filters.search'),
     placeholder: t('units.filters.searchPlaceholder'),
-    debounce: 300,
   },
 ]
 

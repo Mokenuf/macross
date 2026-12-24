@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { schemeForWeek } from '@macross/shared'
+
 import type { UpNextItem } from '@/utils/workout-progress'
 
 type UpNextExerciseProps = UpNextItem

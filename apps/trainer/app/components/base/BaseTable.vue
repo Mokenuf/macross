@@ -77,13 +77,29 @@ const allColumns = computed(() => {
         }
       }
 
+      const UButton = resolveComponent('UButton')
+      const [only] = visible
+
+      if (only && visible.length === 1) {
+        const { label, icon, color, disabled, onSelect } = toItem(only)
+        return h(resolveComponent('UTooltip'), { text: label }, () =>
+          h(UButton, {
+            icon,
+            color: color ?? 'neutral',
+            variant: 'ghost',
+            disabled,
+            'aria-label': label,
+            onClick: onSelect,
+          }),
+        )
+      }
+
       const groups = [
         visible.filter(a => a.type !== 'delete').map(toItem),
         visible.filter(a => a.type === 'delete').map(toItem),
       ].filter(g => g.length > 0)
 
       const UDropdownMenu = resolveComponent('UDropdownMenu')
-      const UButton = resolveComponent('UButton')
 
       return h(
         UDropdownMenu,

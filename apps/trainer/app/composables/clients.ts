@@ -1,9 +1,11 @@
 import {
   defaultPagination,
   type ClientFilters,
+  type AdherencePhase,
   type ApiError,
   type BaseResponse,
   type Client,
+  type ClientLastFeedback,
   type CreateClient,
   type Pagination,
   type UpdateClient,
@@ -49,6 +51,24 @@ export function useGetClient(nanoId: string) {
   })
 
   return { client: data, loading: pending, refresh, error }
+}
+
+export function useGetClientAdherence(nanoId: string) {
+  const { data, pending, refresh, error } = useFetch<AdherencePhase[]>(
+    `/api/clients/${nanoId}/adherence`,
+    { key: `client-adherence-${nanoId}` },
+  )
+
+  return { phases: data, loading: pending, refresh, error }
+}
+
+export function useGetLastFeedback(nanoId: MaybeRefOrGetter<string>) {
+  const { data, pending } = useFetch<ClientLastFeedback | null>(
+    () => `/api/clients/${toValue(nanoId)}/last-feedback`,
+    { key: () => `client-last-feedback-${toValue(nanoId)}` },
+  )
+
+  return { feedback: data, loading: pending }
 }
 
 export function useCreateClient() {

@@ -1,0 +1,13 @@
+{
+  "tracking": {
+    "title": "Tracking",
+    "subtitle": "Days trained out of days planned, per week",
+    "columns": {
+      "client": "Client",
+      "trainer": "Trainer",
+      "routine": "Phase",
+      "current": "This week"
+    },
+    "error": "We couldn't load the tracking. Try reloading the page."
+  }
+}

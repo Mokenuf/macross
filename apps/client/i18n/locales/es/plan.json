@@ -82,6 +82,14 @@
       "go": "Ya voy",
       "round": "Ronda {set} de {total}"
     },
-    "roundsShort": "{count} ronda | {count} rondas"
+    "roundsShort": "{count} ronda | {count} rondas",
+    "feedback": {
+      "title": "¿Cómo te fue en esta fase?",
+      "description": "Lo que escribas le sirve a tu entrenador para armar la próxima.",
+      "placeholder": "Qué te gustó, qué te costó, si algo te molestó…",
+      "save": "Guardar comentario",
+      "saved": "Guardado. Podés cambiarlo hasta que empiece la próxima fase.",
+      "error": "No pudimos guardar tu comentario"
+    }
   }
 }

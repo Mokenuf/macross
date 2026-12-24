@@ -82,6 +82,14 @@
       "go": "I'm ready",
       "round": "Round {set} of {total}"
     },
-    "roundsShort": "{count} round | {count} rounds"
+    "roundsShort": "{count} round | {count} rounds",
+    "feedback": {
+      "title": "How did this phase go?",
+      "description": "What you write helps your trainer build the next one.",
+      "placeholder": "What you liked, what was hard, anything that hurt…",
+      "save": "Save comment",
+      "saved": "Saved. You can change it until the next phase starts.",
+      "error": "We couldn't save your comment"
+    }
   }
 }

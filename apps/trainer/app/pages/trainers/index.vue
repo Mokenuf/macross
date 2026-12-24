@@ -26,7 +26,6 @@ const filterConfig = computed<Filter[]>(() => [
     key: 'search',
     label: t('trainers.search.label'),
     placeholder: t('trainers.search.placeholder'),
-    debounce: 300,
   },
   {
     type: 'select',
@@ -105,7 +104,7 @@ function onFilterUpdate({ key, value }: { key: string; value: string | number | 
       <template #actions>
         <UButton
           v-if="isManager"
-          :label="t('common.actions.add')"
+          :label="t('trainers.add.title')"
           icon="i-lucide-plus"
           color="primary"
           to="/trainers/add"

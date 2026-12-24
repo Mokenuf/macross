@@ -8,7 +8,6 @@ interface BaseFilter {
 
 export interface SearchFilter extends BaseFilter {
   type: 'search'
-  debounce?: number
 }
 
 export interface SelectFilter extends BaseFilter {

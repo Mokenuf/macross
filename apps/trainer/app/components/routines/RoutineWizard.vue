@@ -17,6 +17,8 @@ interface RoutineWizardProps {
   routine?: Routine
   // Fase o template ya cargado ("Duplicar", "Crear fase"): el wizard arranca sembrado con él.
   source?: Routine
+  // Cliente ya elegido ("Crear fase" del dashboard): le gana al de la fuente que se copie.
+  client?: Client
   // Arma un template: sin cliente ni "Activar" (el server lo impone igual).
   template?: boolean
 }
@@ -25,7 +27,13 @@ interface RoutineWizardEmits {
   submit: [UpdateRoutine]
 }
 
-const { loading = false, routine, source, template = false } = defineProps<RoutineWizardProps>()
+const {
+  client,
+  loading = false,
+  routine,
+  source,
+  template = false,
+} = defineProps<RoutineWizardProps>()
 const emit = defineEmits<RoutineWizardEmits>()
 
 const { frequencyOptions } = useRoutineOptions()
@@ -96,7 +104,10 @@ const { data: clientsData } = useFetch<BaseResponse<Client>>('/api/clients', {
   key: 'routine-clients',
   query: { limit: 100 },
 })
-const clients = computed(() => clientsData.value?.rows ?? [])
+const clients = computed(() => {
+  const rows = clientsData.value?.rows ?? []
+  return client && !rows.some(row => row.id === client.id) ? [client, ...rows] : rows
+})
 
 const { data: exercisesData } = useFetch<BaseResponse<Exercise>>('/api/exercises', {
   key: 'routine-exercises',
@@ -178,7 +189,7 @@ useSortable(blocksEl, currentBlocks, {
 function blankState(): RoutineBuilderState {
   return {
     name: '',
-    clientId: '',
+    clientId: client?.id ?? '',
     weeks: 4,
     notes: '',
     activate: true,
@@ -190,7 +201,8 @@ function blankState(): RoutineBuilderState {
 function copyOf(r: Routine) {
   const name = r.isTemplate && !template ? r.name : t('routines.wizard.copyName', { name: r.name })
   const copy = copyFromRoutine(r, name)
-  return template ? { ...copy, clientId: '', activate: false } : copy
+  if (template) return { ...copy, clientId: '', activate: false }
+  return client ? { ...copy, clientId: client.id } : copy
 }
 
 function initialStartMode(): StartMode {
@@ -412,6 +424,11 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       icon="i-lucide-history"
       :title="t('routines.wizard.inProgressTitle')"
       :description="t('routines.wizard.inProgressHint', { week: startWeek })"
+    />
+
+    <LastFeedback
+      v-if="!isEdit && !template && currentStep > 0 && selectedClient"
+      :client-nano-id="selectedClient.nanoId"
     />
 
     <div v-if="currentStep === 0" class="space-y-4">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RoutineBlock } from '@macross/shared'
+import { blockSchemeForWeek, completedSetCount, weekBlocks } from '@macross/shared'
 
 const route = useRoute()
 const { t } = useI18n()

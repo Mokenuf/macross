@@ -25,7 +25,6 @@ const filterConfig = computed<Filter[]>(() => [
     key: 'search',
     label: t('filters.search'),
     placeholder: t('templates.search'),
-    debounce: 300,
   },
   {
     type: 'select',
