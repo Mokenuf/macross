@@ -123,6 +123,14 @@
       "strength": "Fuerza",
       "fat_loss": "Pérdida de grasa",
       "health": "Salud"
+    },
+    "adherence": {
+      "title": "Adherencia",
+      "target": "{n} día por semana | {n} días por semana",
+      "week": "{trained} de {days}",
+      "current": "en curso",
+      "empty": "Todavía no registró entrenamientos.",
+      "error": "No pudimos cargar la adherencia. Probá recargar la página."
     }
   }
 }

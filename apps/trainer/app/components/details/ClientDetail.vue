@@ -84,6 +84,8 @@ const notes = computed(() =>
       />
     </div>
 
+    <ClientAdherence :nano-id="client.nanoId" />
+
     <div v-for="n in notes" :key="n.label">
       <p class="text-dimmed mb-2 text-[11px] font-semibold tracking-widest uppercase">
         {{ n.label }}
