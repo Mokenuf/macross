@@ -105,7 +105,8 @@ pnpm db:stop          # Baja los contenedores
 pnpm db:status        # URLs y keys del stack local
 pnpm db:reset         # Recrea la base local: migraciones en orden + seed
 pnpm db:diff          # Captura en SQL lo tocado a mano en Studio local
-pnpm db:push          # Aplica a producción las migraciones que falten
+pnpm db:push          # Aplica a la base local las migraciones que falten
+pnpm db:push:prod     # Aplica a producción las migraciones que falten (antes, con --dry-run)
 pnpm db:generate      # Regenera los tipos de Supabase tras una migración
 pnpm lint             # Oxlint
 pnpm lint:fix         # Oxlint con autofix
