@@ -1,4 +1,5 @@
 import type { Routine } from '@macross/shared'
+import { completedLogCount } from '@macross/shared'
 
 // El árbol se embebe con los logs porque el server los necesita para derivar la semana en curso,
 // pero el builder solo cuenta las series hechas para bloquear la celda: se sirve el conteo y los
@@ -9,7 +10,7 @@ export function toRoutineResponse(routine: Routine): Routine {
     for (const block of day.blocks) {
       for (const slot of block.exercises) {
         for (const scheme of slot.schemes) {
-          scheme.trainedSets = (scheme.logs ?? []).filter(log => log.completed).length
+          scheme.trainedSets = completedLogCount(scheme)
           delete scheme.logs
         }
       }
