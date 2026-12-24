@@ -139,6 +139,7 @@ fix/trainer/auth        ─┘
 - Rutinas ("fases"): armado por wizard con progresión semana a semana, series y descanso por bloque (una vez por superserie, como en una planilla), cantidad distinta por serie (pirámides tipo 16/12/9/6), notas de la fase, del bloque, del ejercicio y de la semana, agrupación de ejercicios en superseries y dropsets, reordenar bloques y ejercicios (arrastrando o con flechas), duplicar días, crear una fase nueva copiando otra (sin arrastrar el progreso del cliente), plantillas reutilizables (crear una desde cero o desde una fase, filtrarlas por días por semana y asignarlas como punto de partida de una fase), activación por cliente (una activa a la vez, con aviso antes de reemplazar la vigente) y edición del árbol completo
 - Editar una fase en curso preserva lo ya entrenado: las series registradas quedan bloqueadas, los cambios aplican desde la semana en curso y agrupar o reagrupar ejercicios no borra el progreso del cliente
 - Dashboard: clientes activos y totales, y la lista de a quién hay que renovarle la fase (terminada, sin fase asignada o en su última semana, medido por lo entrenado y no por calendario), con acceso directo a copiar la fase o crear una nueva
+- Adherencia en la ficha del cliente: días entrenados contra los pedidos, por semana de calendario y agrupados por fase
 - Gestión de entrenadores con roles (manager / trainer), restringida a managers
 - Permisos por rol, filtros sincronizados con la URL e interfaz bilingüe es/en (incluye validaciones y contenido de catálogo)
 

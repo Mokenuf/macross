@@ -123,6 +123,14 @@
       "strength": "Strength",
       "fat_loss": "Fat loss",
       "health": "Health"
+    },
+    "adherence": {
+      "title": "Adherence",
+      "target": "{n} day per week | {n} days per week",
+      "week": "{trained} of {days}",
+      "current": "in progress",
+      "empty": "No workouts logged yet.",
+      "error": "We couldn't load the adherence. Try reloading the page."
     }
   }
 }

@@ -697,6 +697,18 @@ export type Database = {
       can_view_exercise: { Args: { _exercise_id: string }; Returns: boolean }
       can_view_routine: { Args: { _routine_id: string }; Returns: boolean }
       can_view_routine_exercise: { Args: { _slot_id: string }; Returns: boolean }
+      client_training_days: {
+        Args: { _client_id?: string; _since?: string }
+        Returns: {
+          active: boolean
+          client_id: string
+          days_per_week: number
+          routine_created_at: string
+          routine_id: string
+          routine_name: string
+          training_days: string[]
+        }[]
+      }
       clients_without_active_routine: { Args: Record<PropertyKey, never>; Returns: string[] }
       generate_nanoid: { Args: { size?: number }; Returns: string }
       get_user_role: { Args: Record<PropertyKey, never>; Returns: string }

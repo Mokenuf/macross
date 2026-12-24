@@ -1,6 +1,7 @@
 import {
   defaultPagination,
   type ClientFilters,
+  type AdherencePhase,
   type ApiError,
   type BaseResponse,
   type Client,
@@ -49,6 +50,15 @@ export function useGetClient(nanoId: string) {
   })
 
   return { client: data, loading: pending, refresh, error }
+}
+
+export function useGetClientAdherence(nanoId: string) {
+  const { data, pending, refresh, error } = useFetch<AdherencePhase[]>(
+    `/api/clients/${nanoId}/adherence`,
+    { key: `client-adherence-${nanoId}` },
+  )
+
+  return { phases: data, loading: pending, refresh, error }
 }
 
 export function useCreateClient() {
