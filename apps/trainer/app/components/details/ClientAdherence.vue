@@ -62,6 +62,10 @@ const { t } = useI18n()
             </p>
           </li>
         </ul>
+        <div v-if="phase.clientFeedback" class="border-default mt-3 border-t pt-3">
+          <p class="text-dimmed text-xs">{{ t('clients.adherence.feedback') }}</p>
+          <p class="text-default mt-1 text-sm whitespace-pre-line">{{ phase.clientFeedback }}</p>
+        </div>
       </article>
     </div>
   </section>

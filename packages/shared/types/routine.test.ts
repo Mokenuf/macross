@@ -9,6 +9,7 @@ import {
   createRoutineSchemeSchema,
   routineQueryParamsSchema,
   routineStatusSchema,
+  saveRoutineFeedbackSchema,
 } from './routine'
 
 const uuid = '123e4567-e89b-12d3-a456-426614174000'
@@ -26,6 +27,23 @@ const validCreate = {
     },
   ],
 }
+
+describe('saveRoutineFeedbackSchema', () => {
+  it('recorta los espacios y acepta vacío, que es borrar el comentario', () => {
+    expect(
+      saveRoutineFeedbackSchema.parse({ routineId: uuid, feedback: '  bien  ' }).feedback,
+    ).toBe('bien')
+    expect(saveRoutineFeedbackSchema.parse({ routineId: uuid, feedback: '   ' }).feedback).toBe('')
+  })
+
+  it('corta en 1000 caracteres, igual que la base', () => {
+    const parse = (length: number) =>
+      saveRoutineFeedbackSchema.safeParse({ routineId: uuid, feedback: 'a'.repeat(length) }).success
+
+    expect(parse(1000)).toBe(true)
+    expect(parse(1001)).toBe(false)
+  })
+})
 
 describe('createRoutineSchema', () => {
   it('parsea un payload válido', () => {

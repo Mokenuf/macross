@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { routineFeedbackSchema } from './routine'
+
 export const adherenceWeekSchema = z.object({
   // Lunes de la semana, YYYY-MM-DD.
   start: z.string(),
@@ -12,6 +14,7 @@ export const adherencePhaseSchema = z.object({
   name: z.string(),
   daysPerWeek: z.number().int(),
   weeks: z.array(adherenceWeekSchema),
+  clientFeedback: routineFeedbackSchema.shape.clientFeedback,
 })
 
 export type AdherenceWeek = z.infer<typeof adherenceWeekSchema>

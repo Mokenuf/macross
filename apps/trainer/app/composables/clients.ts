@@ -5,6 +5,7 @@ import {
   type ApiError,
   type BaseResponse,
   type Client,
+  type ClientLastFeedback,
   type CreateClient,
   type Pagination,
   type UpdateClient,
@@ -59,6 +60,15 @@ export function useGetClientAdherence(nanoId: string) {
   )
 
   return { phases: data, loading: pending, refresh, error }
+}
+
+export function useGetLastFeedback(nanoId: MaybeRefOrGetter<string>) {
+  const { data, pending } = useFetch<ClientLastFeedback | null>(
+    () => `/api/clients/${toValue(nanoId)}/last-feedback`,
+    { key: () => `client-last-feedback-${toValue(nanoId)}` },
+  )
+
+  return { feedback: data, loading: pending }
 }
 
 export function useCreateClient() {

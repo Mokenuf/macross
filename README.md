@@ -105,7 +105,8 @@ pnpm db:stop          # Baja los contenedores
 pnpm db:status        # URLs y keys del stack local
 pnpm db:reset         # Recrea la base local: migraciones en orden + seed
 pnpm db:diff          # Captura en SQL lo tocado a mano en Studio local
-pnpm db:push          # Aplica a producción las migraciones que falten
+pnpm db:push          # Aplica a la base local las migraciones que falten
+pnpm db:push:prod     # Aplica a producción las migraciones que falten (antes, con --dry-run)
 pnpm db:generate      # Regenera los tipos de Supabase tras una migración
 pnpm lint             # Oxlint
 pnpm lint:fix         # Oxlint con autofix
@@ -141,6 +142,7 @@ fix/trainer/auth        ─┘
 - Dashboard: clientes activos y totales, y la lista de a quién hay que renovarle la fase (terminada, sin fase asignada o en su última semana, medido por lo entrenado y no por calendario), con acceso directo a copiar la fase o crear una nueva
 - Seguimiento: todos los clientes activos con los días entrenados de sus últimas 4 semanas
 - Adherencia en la ficha del cliente: días entrenados contra los pedidos, por semana de calendario y agrupados por fase
+- Comentario del cliente sobre cada fase: a la vista al armar la siguiente y en su ficha
 - Gestión de entrenadores con roles (manager / trainer), restringida a managers
 - Permisos por rol, filtros sincronizados con la URL e interfaz bilingüe es/en (incluye validaciones y contenido de catálogo)
 
@@ -155,6 +157,7 @@ fix/trainer/auth        ─┘
 - Timers de descanso, transición y trabajo (para los ejercicios por tiempo, que se registran solos al terminar): cuenta regresiva sonora y vibración en los últimos segundos, con la pantalla encendida mientras corren
 - "Prepará": entre bloques, el descanso lista los ejercicios que vienen y con cuánto peso hacerlos
 - "La vez pasada": el peso máximo de la última vez que se hizo ese ejercicio (o, sin peso, la mayor cantidad: reps, pasos o segundos), cruzando semanas y fases; en un dropset, cada serie contra la suya
+- Comentario de fin de fase: desde la última semana, el cliente le cuenta a su entrenador cómo le fue
 - Perfil del cliente con sus datos de entrenamiento y sección de cuenta (contraseña, idioma, cerrar sesión)
 - Interfaz bilingüe es/en, mismo patrón que el dashboard
 
@@ -163,11 +166,11 @@ fix/trainer/auth        ─┘
 - Schemas Zod y tipos compartidos entre las dos apps (recursos, auth, respuestas paginadas)
 - i18n de los mensajes de validación (sobre Zod v4)
 - Tests unitarios con Vitest: una suite por workspace (schemas compartidos y reglas de negocio de cada app)
-- Tests E2E con Playwright contra las dos apps buildeadas y la base local: el login de cada rol y el ciclo completo, desde que el entrenador arma una fase en el dashboard hasta que el cliente la ejecuta serie por serie, cierra la semana y ve "la vez pasada" en la siguiente. También cubre editar una fase en curso sin perder lo entrenado, copiar una fase, crear una desde plantilla y el dashboard del entrenador. Corre en el CI en cada PR a `main`, con su propia base de Supabase levantada en el runner
+- Tests E2E con Playwright contra las dos apps buildeadas y la base local: el login de cada rol y el ciclo completo, desde que el entrenador arma una fase en el dashboard hasta que el cliente la ejecuta serie por serie, cierra la semana y ve "la vez pasada" en la siguiente. También cubre editar una fase en curso sin perder lo entrenado, copiar una fase, crear una desde plantilla, el dashboard, el seguimiento y el comentario de fin de fase. Corre en el CI en cada PR a `main`, con su propia base de Supabase levantada en el runner
 
 ## Estado
 
-En desarrollo. El ciclo completo ya funciona de punta a punta: el entrenador arma la fase en el dashboard y el cliente la ejecuta y registra desde el teléfono. Pendientes antes del lanzamiento: panel de seguimiento de adherencia y una pasada final de UI.
+En desarrollo. El ciclo completo ya funciona de punta a punta: el entrenador arma la fase en el dashboard, el cliente la ejecuta y registra desde el teléfono, y el entrenador sigue su adherencia y lee cómo le fue para armar la próxima. Pendiente antes del lanzamiento: una pasada final de UI.
 
 ## Autor
 

@@ -83,6 +83,25 @@ export const routineDaySchema = z.object({
   deletedAt: z.string().nullable(),
 })
 
+export const ROUTINE_FEEDBACK_MAX = 1000
+
+export const routineFeedbackSchema = z.object({
+  clientFeedback: z.string().nullable(),
+  clientFeedbackAt: z.string().nullable(),
+})
+
+// Vacío = borrarlo.
+export const saveRoutineFeedbackSchema = z.object({
+  routineId: z.uuid(),
+  feedback: z.string().trim().max(ROUTINE_FEEDBACK_MAX),
+})
+
+export const clientLastFeedbackSchema = z.object({
+  name: z.string(),
+  clientFeedback: z.string(),
+  clientFeedbackAt: z.string(),
+})
+
 export const routineSchema = z.object({
   id: z.uuid(),
   trainerId: z.uuid(),
@@ -102,6 +121,7 @@ export const routineSchema = z.object({
   // Derivado, solo en el detalle: la primera semana sin cerrar. Es desde donde el PATCH aplica los
   // cambios, y lo que el wizard avisa antes de dejar editar una fase ya empezada.
   startWeek: z.number().int().optional(),
+  ...routineFeedbackSchema.partial().shape,
   createdAt: z.string(),
   updatedAt: z.string(),
   deletedAt: z.string().nullable(),
@@ -209,6 +229,10 @@ export type CreateRoutineExercise = z.infer<typeof createRoutineExerciseSchema>
 export type CreateRoutineBlock = z.infer<typeof createRoutineBlockSchema>
 export type CreateRoutineDay = z.infer<typeof createRoutineDaySchema>
 export type CreateRoutine = z.infer<typeof createRoutineSchema>
+
+export type RoutineFeedback = z.infer<typeof routineFeedbackSchema>
+export type SaveRoutineFeedback = z.infer<typeof saveRoutineFeedbackSchema>
+export type ClientLastFeedback = z.infer<typeof clientLastFeedbackSchema>
 
 export type UpdateRoutineExercise = z.infer<typeof updateRoutineExerciseSchema>
 export type UpdateRoutineBlock = z.infer<typeof updateRoutineBlockSchema>

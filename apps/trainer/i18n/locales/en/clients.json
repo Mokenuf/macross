@@ -130,7 +130,8 @@
       "week": "{trained} of {days}",
       "current": "in progress",
       "empty": "No workouts logged yet.",
-      "error": "We couldn't load the adherence. Try reloading the page."
+      "error": "We couldn't load the adherence. Try reloading the page.",
+      "feedback": "Client comment"
     }
   }
 }

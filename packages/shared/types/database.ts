@@ -483,6 +483,8 @@ export type Database = {
       routines: {
         Row: {
           active: boolean
+          client_feedback: string | null
+          client_feedback_at: string | null
           client_id: string | null
           created_at: string
           days_per_week: number
@@ -499,6 +501,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          client_feedback?: string | null
+          client_feedback_at?: string | null
           client_id?: string | null
           created_at?: string
           days_per_week: number
@@ -514,6 +518,8 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          client_feedback?: string | null
+          client_feedback_at?: string | null
           client_id?: string | null
           created_at?: string
           days_per_week?: number
@@ -716,6 +722,13 @@ export type Database = {
       is_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_my_client: { Args: { _client_id: string }; Returns: boolean }
       is_my_trainer: { Args: { _trainer_id: string }; Returns: boolean }
+      save_routine_feedback: {
+        Args: { _feedback: string; _routine_id: string }
+        Returns: {
+          client_feedback: string
+          client_feedback_at: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

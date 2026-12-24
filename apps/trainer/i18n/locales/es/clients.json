@@ -130,7 +130,8 @@
       "week": "{trained} de {days}",
       "current": "en curso",
       "empty": "Todavía no registró entrenamientos.",
-      "error": "No pudimos cargar la adherencia. Probá recargar la página."
+      "error": "No pudimos cargar la adherencia. Probá recargar la página.",
+      "feedback": "Comentario del cliente"
     }
   }
 }
