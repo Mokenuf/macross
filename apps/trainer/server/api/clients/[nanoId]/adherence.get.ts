@@ -21,7 +21,15 @@ export default defineEventHandler(async (event): Promise<AdherencePhase[]> => {
     .maybeSingle()
   if (!target) throw createError({ statusCode: 404, statusMessage: 'Cliente no encontrado' })
 
-  const { data, error } = await client.rpc('client_training_days', { _client_id: target.id })
+  const [trainingDays, feedback] = await Promise.all([
+    client.rpc('client_training_days', { _client_id: target.id }),
+    client
+      .from('routines')
+      .select('id, client_feedback')
+      .eq('client_id', target.id)
+      .not('client_feedback', 'is', null),
+  ])
+  const error = trainingDays.error ?? feedback.error
   if (error) {
     throw createError({
       statusCode: 500,
@@ -29,6 +37,16 @@ export default defineEventHandler(async (event): Promise<AdherencePhase[]> => {
     })
   }
 
-  const phases = buildAdherence(toCamelCase<TrainingDays[]>(data ?? []), todayInArgentina())
-  return z.array(adherencePhaseSchema).parse(phases)
+  const phases = buildAdherence(
+    toCamelCase<TrainingDays[]>(trainingDays.data ?? []),
+    todayInArgentina(),
+  )
+  const feedbackById = new Map(feedback.data?.map(row => [row.id, row.client_feedback]))
+
+  return z.array(adherencePhaseSchema).parse(
+    phases.map(phase => ({
+      ...phase,
+      clientFeedback: feedbackById.get(phase.routineId) ?? null,
+    })),
+  )
 })

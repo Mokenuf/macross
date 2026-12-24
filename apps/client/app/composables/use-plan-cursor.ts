@@ -1,4 +1,4 @@
-import { findPlanCursor, isDayDone } from '@macross/shared'
+import { findPlanCursor, isDayDone, routineProgress } from '@macross/shared'
 
 export function usePlanCursor() {
   const { routine } = useGetActiveRoutine()
@@ -9,6 +9,13 @@ export function usePlanCursor() {
   const cursor = computed(() => findPlanCursor(routine.value))
 
   const isPhaseDone = computed(() => !!routine.value?.days?.length && cursor.value === null)
+
+  // Desde la última semana y no recién al terminar: un obligatorio salteado deja la fase sin completar.
+  const isPhaseClosing = computed(() => {
+    const phase = routine.value
+    if (!phase?.days) return false
+    return routineProgress({ weeks: phase.weeks, days: phase.days }).status !== 'ongoing'
+  })
 
   const currentWeek = computed(() => cursor.value?.week ?? routine.value?.weeks ?? 1)
 
@@ -42,6 +49,7 @@ export function usePlanCursor() {
 
   return {
     currentWeek,
+    isPhaseClosing,
     isPhaseDone,
     pinSessionWeek,
     releaseSessionWeek,

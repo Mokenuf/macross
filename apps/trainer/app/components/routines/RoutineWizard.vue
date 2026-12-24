@@ -426,6 +426,11 @@ const START_CARDS: { mode: StartMode; icon: string }[] = [
       :description="t('routines.wizard.inProgressHint', { week: startWeek })"
     />
 
+    <LastFeedback
+      v-if="!isEdit && !template && currentStep > 0 && selectedClient"
+      :client-nano-id="selectedClient.nanoId"
+    />
+
     <div v-if="currentStep === 0" class="space-y-4">
       <div class="grid gap-3" :class="template ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
         <button

@@ -26,7 +26,10 @@ export function todayInArgentina(now = new Date()) {
 
 // Semanas de calendario y no de la fase: la semana de la fase no avanza hasta completar sus días, así
 // que siempre daría cumplida.
-export function buildAdherence(rows: TrainingDays[], today: string): AdherencePhase[] {
+export function buildAdherence(
+  rows: TrainingDays[],
+  today: string,
+): Omit<AdherencePhase, 'clientFeedback'>[] {
   const currentWeek = weekStart(today)
   const phases = rows.toSorted((a, b) => b.routineCreatedAt.localeCompare(a.routineCreatedAt))
 

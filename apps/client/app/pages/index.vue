@@ -7,7 +7,7 @@ definePageMeta({
 })
 
 const { routine, loading } = useGetActiveRoutine()
-const { isPhaseDone, releaseSessionWeek, suggestedDay, week } = usePlanCursor()
+const { isPhaseClosing, isPhaseDone, releaseSessionWeek, suggestedDay, week } = usePlanCursor()
 const { profile } = useGetProfile()
 
 releaseSessionWeek()
@@ -87,6 +87,8 @@ useHead({ title: t('common.home.title') })
           trailing-icon="i-lucide-arrow-right"
         />
       </div>
+
+      <PhaseFeedback v-if="isPhaseClosing" :key="routine.id" :routine />
     </template>
 
     <div v-else class="bg-muted ring-accented space-y-2 rounded-xl p-6 text-center ring-1">

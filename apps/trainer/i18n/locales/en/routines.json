@@ -93,7 +93,8 @@
       "activate": "Activate this routine",
       "activateHint": "Activating deactivates the client's current active routine (one active per client).",
       "inProgressTitle": "This phase is already underway",
-      "inProgressHint": "The client has already logged sets: the cells they trained are locked. Anything you add or change applies from week {week} on."
+      "inProgressHint": "The client has already logged sets: the cells they trained are locked. Anything you add or change applies from week {week} on.",
+      "lastFeedback": "What they said about {routine} ({date})"
     },
     "form": {
       "client": "Client",
