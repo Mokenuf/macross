@@ -25,6 +25,7 @@ export type Database = {
           updated_at: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           available_equipment?: string | null
           avatar_url?: string | null
@@ -88,6 +89,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -117,6 +119,7 @@ export type Database = {
           id: string
           muscle_group_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exercise_id: string
@@ -163,6 +166,7 @@ export type Database = {
           updated_at: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -230,6 +234,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -263,6 +268,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -304,6 +310,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -345,6 +352,7 @@ export type Database = {
           routine_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_number: number
@@ -386,6 +394,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -429,6 +438,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -486,6 +496,7 @@ export type Database = {
           updated_at: string
           weeks: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           client_id?: string | null
@@ -546,6 +557,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -585,6 +597,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -625,6 +638,7 @@ export type Database = {
           updated_at: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           actual_reps?: number | null
           client_id: string
@@ -676,23 +690,18 @@ export type Database = {
       can_edit_block: { Args: { _block_id: string }; Returns: boolean }
       can_edit_day: { Args: { _day_id: string }; Returns: boolean }
       can_edit_routine: { Args: { _routine_id: string }; Returns: boolean }
-      can_edit_routine_exercise: {
-        Args: { _slot_id: string }
-        Returns: boolean
-      }
+      can_edit_routine_exercise: { Args: { _slot_id: string }; Returns: boolean }
       can_log_scheme: { Args: { _scheme_id: string }; Returns: boolean }
       can_view_block: { Args: { _block_id: string }; Returns: boolean }
       can_view_day: { Args: { _day_id: string }; Returns: boolean }
       can_view_exercise: { Args: { _exercise_id: string }; Returns: boolean }
       can_view_routine: { Args: { _routine_id: string }; Returns: boolean }
-      can_view_routine_exercise: {
-        Args: { _slot_id: string }
-        Returns: boolean
-      }
+      can_view_routine_exercise: { Args: { _slot_id: string }; Returns: boolean }
+      clients_without_active_routine: { Args: Record<PropertyKey, never>; Returns: string[] }
       generate_nanoid: { Args: { size?: number }; Returns: string }
-      get_user_role: { Args: never; Returns: string }
-      is_active_client: { Args: never; Returns: boolean }
-      is_manager: { Args: never; Returns: boolean }
+      get_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      is_active_client: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_my_client: { Args: { _client_id: string }; Returns: boolean }
       is_my_trainer: { Args: { _trainer_id: string }; Returns: boolean }
     }
@@ -719,9 +728,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R
@@ -745,9 +752,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I
     }
@@ -770,9 +775,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U
     }
@@ -795,9 +798,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -812,9 +813,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]

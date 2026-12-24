@@ -138,6 +138,7 @@ fix/trainer/auth        ─┘
 - Gestión de clientes: alta por invitación, ficha con datos de entrenamiento y notas de seguimiento, scoping por rol (el trainer ve los suyos; el manager, todos), soft delete y reactivación
 - Rutinas ("fases"): armado por wizard con progresión semana a semana, series y descanso por bloque (una vez por superserie, como en una planilla), cantidad distinta por serie (pirámides tipo 16/12/9/6), notas de la fase, del bloque, del ejercicio y de la semana, agrupación de ejercicios en superseries y dropsets, reordenar bloques y ejercicios (arrastrando o con flechas), duplicar días, crear una fase nueva copiando otra (sin arrastrar el progreso del cliente), plantillas reutilizables (crear una desde cero o desde una fase, filtrarlas por días por semana y asignarlas como punto de partida de una fase), activación por cliente (una activa a la vez, con aviso antes de reemplazar la vigente) y edición del árbol completo
 - Editar una fase en curso preserva lo ya entrenado: las series registradas quedan bloqueadas, los cambios aplican desde la semana en curso y agrupar o reagrupar ejercicios no borra el progreso del cliente
+- Dashboard: clientes activos y totales, y la lista de a quién hay que renovarle la fase (terminada, sin fase asignada o en su última semana, medido por lo entrenado y no por calendario), con acceso directo a copiar la fase o crear una nueva
 - Gestión de entrenadores con roles (manager / trainer), restringida a managers
 - Permisos por rol, filtros sincronizados con la URL e interfaz bilingüe es/en (incluye validaciones y contenido de catálogo)
 
@@ -150,6 +151,7 @@ fix/trainer/auth        ─┘
 - Registro del entrenamiento: peso y reps por serie, series marcadas como hechas y estado de avance por ejercicio en el listado del día. El registro no espera a la red (se guarda apenas se toca y se reintenta solo si la conexión falla), pensado para usarse en el gimnasio
 - Superseries y dropsets por ronda: el recorrido es A₁ → B₁ → A₂ → B₂, con transición opcional entre ejercicios y descanso al cerrar cada ronda
 - Timers de descanso, transición y trabajo (para los ejercicios por tiempo, que se registran solos al terminar): cuenta regresiva sonora y vibración en los últimos segundos, con la pantalla encendida mientras corren
+- "Prepará": entre bloques, el descanso lista los ejercicios que vienen y con cuánto peso hacerlos
 - "La vez pasada": el peso máximo de la última vez que se hizo ese ejercicio (o, sin peso, la mayor cantidad: reps, pasos o segundos), cruzando semanas y fases; en un dropset, cada serie contra la suya
 - Perfil del cliente con sus datos de entrenamiento y sección de cuenta (contraseña, idioma, cerrar sesión)
 - Interfaz bilingüe es/en, mismo patrón que el dashboard
@@ -159,7 +161,7 @@ fix/trainer/auth        ─┘
 - Schemas Zod y tipos compartidos entre las dos apps (recursos, auth, respuestas paginadas)
 - i18n de los mensajes de validación (sobre Zod v4)
 - Tests unitarios con Vitest: una suite por workspace (schemas compartidos y reglas de negocio de cada app)
-- Tests E2E con Playwright contra las dos apps buildeadas y la base local: el login de cada rol y el ciclo completo, desde que el entrenador arma una fase en el dashboard hasta que el cliente la ejecuta serie por serie, cierra la semana y ve "la vez pasada" en la siguiente. También cubre editar una fase en curso sin perder lo entrenado, copiar una fase y crear una desde plantilla. Corre en el CI en cada PR a `main`, con su propia base de Supabase levantada en el runner
+- Tests E2E con Playwright contra las dos apps buildeadas y la base local: el login de cada rol y el ciclo completo, desde que el entrenador arma una fase en el dashboard hasta que el cliente la ejecuta serie por serie, cierra la semana y ve "la vez pasada" en la siguiente. También cubre editar una fase en curso sin perder lo entrenado, copiar una fase, crear una desde plantilla y el dashboard del entrenador. Corre en el CI en cada PR a `main`, con su propia base de Supabase levantada en el runner
 
 ## Estado
 
