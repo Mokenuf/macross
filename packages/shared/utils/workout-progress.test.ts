@@ -6,6 +6,7 @@ import {
   isDayDone,
   isExerciseDone,
   isWeekDone,
+  routineProgress,
   schemeForWeek,
   weekBlocks,
 } from './workout-progress'
@@ -231,5 +232,41 @@ describe('findPlanCursor', () => {
   it('devuelve null si no hay rutina', () => {
     expect(findPlanCursor(null)).toBeNull()
     expect(findPlanCursor(makeRoutine([]))).toBeNull()
+  })
+})
+
+describe('routineProgress', () => {
+  function progressOf(donePerWeek: (number | null)[], weeks = 4) {
+    return routineProgress(makeRoutine([dayOf(1, [exerciseWithWeeks(donePerWeek)])], weeks))
+  }
+
+  it('sigue en curso mientras no llegue a la última semana', () => {
+    expect(progressOf([0, 0, 0, 0])).toEqual({ status: 'ongoing', week: 1 })
+    expect(progressOf([3, 3, 1, 0])).toEqual({ status: 'ongoing', week: 3 })
+  })
+
+  it('está por vencer al entrar en la última semana, aunque no la haya empezado', () => {
+    expect(progressOf([3, 3, 3, 0])).toEqual({ status: 'expiring', week: 4 })
+  })
+
+  it('está terminada con todas las semanas cerradas', () => {
+    expect(progressOf([3, 3, 3, 3])).toEqual({ status: 'finished', week: 4 })
+  })
+
+  it('un obligatorio salteado no esconde que ya entrena la última semana', () => {
+    const routine = makeRoutine([
+      dayOf(1, [exerciseWithWeeks([3, 3, 3, 1]), exerciseWithWeeks([3, 0, 0, 0])]),
+    ])
+
+    expect(routineProgress(routine)).toEqual({ status: 'expiring', week: 4 })
+  })
+
+  it('no cuenta lo entrenado en semanas que la fase ya no tiene', () => {
+    expect(progressOf([3, 0, 0, 3], 3)).toEqual({ status: 'ongoing', week: 2 })
+  })
+
+  it('una fase sin ejercicios no está terminada', () => {
+    expect(routineProgress(makeRoutine([]))).toEqual({ status: 'ongoing', week: 1 })
+    expect(routineProgress(makeRoutine([makeDay(1, [])]))).toEqual({ status: 'ongoing', week: 1 })
   })
 })

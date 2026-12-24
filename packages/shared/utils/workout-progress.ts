@@ -89,3 +89,32 @@ export function findPlanCursor<D extends ProgressDay>(
 
   return null
 }
+
+export type RoutineProgressStatus = 'ongoing' | 'expiring' | 'finished'
+
+// "Por vencer" es por progreso y no por fecha: una fase de 4 semanas puede llevar más de 4.
+export function routineProgress(routine: { weeks: number; days: ProgressDay[] }): {
+  status: RoutineProgressStatus
+  week: number
+} {
+  const { days, weeks } = routine
+  const allWeeks = Array.from({ length: weeks }, (_, i) => i + 1)
+
+  // Sin nada prescripto el cursor da null, igual que una fase terminada.
+  const hasExercises = allWeeks.some(week => days.some(day => weekBlocks(day, week).length > 0))
+  if (!hasExercises) return { status: 'ongoing', week: 1 }
+
+  const cursor = findPlanCursor(routine)
+  if (!cursor) return { status: 'finished', week: weeks }
+
+  // Un obligatorio salteado clava el cursor en esa semana aunque el cliente ya entrene la última.
+  const trainedWeeks = allWeeks.filter(week =>
+    days.some(day =>
+      weekBlocks(day, week).some(block =>
+        block.exercises.some(exercise => completedSetCount(exercise, week) > 0),
+      ),
+    ),
+  )
+  const week = Math.max(cursor.week, ...trainedWeeks)
+  return { status: week === weeks ? 'expiring' : 'ongoing', week }
+}

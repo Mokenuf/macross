@@ -5,6 +5,23 @@
     "roles": {
       "manager": "Manager",
       "trainer": "Entrenador"
-    }
+    },
+    "kpis": {
+      "activeClients": "Clientes activos",
+      "totalClients": "Clientes totales",
+      "expiring": "Fases por vencer",
+      "finished": "Fases terminadas"
+    },
+    "renewals": "Para renovar",
+    "week": "Semana {week} de {weeks}",
+    "status": {
+      "finished": "Terminada",
+      "unassigned": "Sin fase",
+      "expiring": "Por vencer"
+    },
+    "renew": "Renovar",
+    "create": "Crear fase",
+    "empty": "No hay fases para renovar.",
+    "error": "No pudimos cargar el dashboard. Probá recargar la página."
   }
 }

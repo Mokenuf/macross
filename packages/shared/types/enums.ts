@@ -17,9 +17,13 @@ export const BlockTypes = blockTypeEnum.enum
 export const unitKindEnum = z.enum(['count', 'time'])
 export const UnitKinds = unitKindEnum.enum
 
+export const renewalStatusEnum = z.enum(['finished', 'unassigned', 'expiring'])
+export const RenewalStatuses = renewalStatusEnum.enum
+
 export type OrderOptions = z.infer<typeof orderEnum>
 export type Role = z.infer<typeof roleEnum>
 export type ClientLevel = z.infer<typeof clientLevelEnum>
 export type ClientGoal = z.infer<typeof clientGoalEnum>
 export type BlockType = z.infer<typeof blockTypeEnum>
 export type UnitKind = z.infer<typeof unitKindEnum>
+export type RenewalStatus = z.infer<typeof renewalStatusEnum>
