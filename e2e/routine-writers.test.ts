@@ -14,7 +14,7 @@ test('editar una fase en curso preserva lo entrenado', async ({ clientPage, trai
   const name = `E2E En curso ${runId()}`
 
   const routine = await test.step('precondición: el cliente cerró la semana 1', async () => {
-    const created = await createActiveRoutine(trainerPage.request, name, EXERCISES.bench, '10')
+    const created = await createActiveRoutine(trainerPage.request, name, [[EXERCISES.bench]], '10')
     const [week1] = firstExerciseSchemes(await getRoutine(trainerPage.request, created.nanoId))
     await logCompletedSet(clientPage.request, week1!.id, 40)
     return created
@@ -69,7 +69,7 @@ test('copiar una fase en curso crea una fase nueva sin progreso', async ({
   const copyName = `${name} (copia)`
 
   const source = await test.step('precondición: la fuente tiene series registradas', async () => {
-    const created = await createActiveRoutine(trainerPage.request, name, EXERCISES.bench, '10')
+    const created = await createActiveRoutine(trainerPage.request, name, [[EXERCISES.bench]], '10')
     const [week1] = firstExerciseSchemes(await getRoutine(trainerPage.request, created.nanoId))
     await logCompletedSet(clientPage.request, week1!.id, 40)
     return created
@@ -119,7 +119,7 @@ test('una fase creada desde plantilla no toca la plantilla', async ({ trainerPag
   const phaseName = `E2E Desde plantilla ${id}`
 
   const source = await test.step('precondición: una fase activa para el cliente e2e', () =>
-    createActiveRoutine(trainerPage.request, sourceName, EXERCISES.bench, '10'))
+    createActiveRoutine(trainerPage.request, sourceName, [[EXERCISES.bench]], '10'))
 
   const templateId = await test.step('guardar la fase como plantilla', async () => {
     await open(trainerPage, `/routines/${source.nanoId}`)

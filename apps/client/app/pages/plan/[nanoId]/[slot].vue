@@ -2,7 +2,7 @@
 import type { RoutineExerciseScheme, WorkoutLog } from '@macross/shared'
 import { toVideoEmbed, UnitKinds } from '@macross/shared'
 
-import type { SessionStep } from '@/utils/workout-progress'
+import type { SessionStep, UpNextItem } from '@/utils/workout-progress'
 
 definePageMeta({
   middleware: 'auth',
@@ -35,10 +35,8 @@ const day = computed(() => routine.value?.days?.find(d => d.nanoId === nanoId.va
 const exercises = computed(() => (day.value ? dayExercises(day.value, week.value) : []))
 const position = computed(() => exercises.value.findIndex(e => e.nanoId === slotNanoId.value))
 const slot = computed(() => exercises.value[position.value] ?? null)
-const occurrence = computed(
-  () =>
-    exercises.value.slice(0, position.value).filter(e => e.exerciseId === slot.value?.exerciseId)
-      .length,
+const occurrence = computed(() =>
+  slot.value ? exerciseOccurrence(exercises.value, slot.value.id) : 0,
 )
 const steps = computed(() => (day.value ? sessionSteps(day.value, week.value) : []))
 
@@ -154,9 +152,45 @@ function stepLabel(step: SessionStep) {
     : t('plan.rest.nextSet', { exercise: name, set: step.set })
 }
 
-const nextLabel = computed(() => {
-  const next = awaitingPause.value ? upcoming.value : nextPendingStep(steps.value, week.value)
-  return next ? stepLabel(next) : t('plan.rest.dayDone')
+const nextStep = computed(() =>
+  awaitingPause.value ? upcoming.value : nextPendingStep(steps.value, week.value),
+)
+const nextLabel = computed(() =>
+  nextStep.value ? stepLabel(nextStep.value) : t('plan.rest.dayDone'),
+)
+
+const blockToPrepare = computed(() =>
+  block.value ? upNextBlock(block.value.id, nextStep.value) : null,
+)
+
+const upNext = computed<UpNextItem[]>(() => {
+  const routineId = routine.value?.id
+  const dayNumber = day.value?.dayNumber
+  if (!blockToPrepare.value || !routineId || !dayNumber) return []
+
+  return blockToPrepare.value.exercises.map(exercise => ({
+    exercise,
+    session: {
+      exerciseId: exercise.exercise.id,
+      routineId,
+      dayNumber,
+      weekNumber: week.value,
+      occurrence: exerciseOccurrence(exercises.value, exercise.id),
+    },
+  }))
+})
+
+const upNextTitle = computed(() => {
+  const next = blockToPrepare.value
+  if (!next) return ''
+  const sets = blockSchemeForWeek(next, week.value)?.sets ?? 0
+  return next.type === 'single'
+    ? [t('plan.upNext.title'), t('plan.upNext.sets', sets)].join(' · ')
+    : [
+        t('plan.upNext.title'),
+        t(`plan.blockTypes.${next.type}`),
+        t('plan.roundsShort', { count: sets }),
+      ].join(' · ')
 })
 
 const upcomingName = computed(() =>
@@ -347,9 +381,7 @@ const WEIGHT_STEP = 2.5
         v-if="video"
         :src="video.src"
         class="border-default rounded-lg border"
-        :class="
-          video.vertical ? 'mx-auto aspect-[9/16] h-[60dvh] max-w-full' : 'aspect-video w-full'
-        "
+        :class="video.vertical ? 'mx-auto aspect-9/16 h-[60dvh] max-w-full' : 'aspect-video w-full'"
         frameborder="0"
         allow="
           accelerometer;
@@ -526,6 +558,8 @@ const WEIGHT_STEP = 2.5
     :next-detail="upcomingDetail"
     :progress="progress"
     :remaining="remaining"
+    :up-next="upNext"
+    :up-next-title="upNextTitle"
     @add="add(15)"
     @skip="skip"
   />

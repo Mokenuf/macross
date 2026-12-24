@@ -68,6 +68,11 @@
       "dayDone": "Day complete",
       "nextRound": "{exercise} · Round {set}"
     },
+    "upNext": {
+      "sets": "{count} set | {count} sets",
+      "title": "Get ready",
+      "noWeight": "No weight"
+    },
     "work": {
       "title": "Work",
       "finish": "Finish"
@@ -77,6 +82,6 @@
       "go": "I'm ready",
       "round": "Round {set} of {total}"
     },
-    "roundsShort": "{count} rounds"
+    "roundsShort": "{count} round | {count} rounds"
   }
 }

@@ -68,6 +68,11 @@
       "dayDone": "Día completo",
       "nextRound": "{exercise} · Ronda {set}"
     },
+    "upNext": {
+      "sets": "{count} serie | {count} series",
+      "title": "Prepará",
+      "noWeight": "Sin peso"
+    },
     "work": {
       "title": "Trabajo",
       "finish": "Terminar"
@@ -77,6 +82,6 @@
       "go": "Ya voy",
       "round": "Ronda {set} de {total}"
     },
-    "roundsShort": "{count} rondas"
+    "roundsShort": "{count} ronda | {count} rondas"
   }
 }

@@ -1,4 +1,10 @@
-import type { Routine, RoutineBlock, RoutineDay, RoutineExercise } from '@macross/shared'
+import type {
+  LastWorkoutQueryParams,
+  Routine,
+  RoutineBlock,
+  RoutineDay,
+  RoutineExercise,
+} from '@macross/shared'
 
 // Un ejercicio sin prescripción para esa semana no pertenece a esa semana: no se muestra ni la
 // traba. Es lo que deja que un ejercicio cambiado a mitad de fase arranque en la semana en curso
@@ -71,6 +77,7 @@ export function findPlanCursor(routine: Routine | null | undefined) {
 }
 
 export type SessionStep = { block: RoutineBlock; exercise: RoutineExercise; set: number }
+export type UpNextItem = { exercise: RoutineExercise; session: LastWorkoutQueryParams }
 
 // El día se recorre por ronda, no por ejercicio: en una superserie A+B, A₁ → B₁ → A₂ → B₂.
 export function sessionSteps(day: RoutineDay, week: number): SessionStep[] {
@@ -110,4 +117,18 @@ export function pauseAfter(current: SessionStep, next: SessionStep | null, week:
   return sameRound
     ? { kind: 'transition' as const, seconds: rounds?.transitionSeconds ?? null }
     : { kind: 'rest' as const, seconds: rounds?.restSeconds ?? null }
+}
+
+// Entre series del mismo bloque ya está todo armado: solo se prepara lo que viene en otro.
+export function upNextBlock(currentBlockId: string, next: SessionStep | null) {
+  if (!next || next.block.id === currentBlockId) return null
+  return next.block
+}
+
+export function exerciseOccurrence(exercises: RoutineExercise[], slotId: string) {
+  const slotPosition = exercises.findIndex(exercise => exercise.id === slotId)
+  if (slotPosition < 0) return 0
+  const previous = exercises.slice(0, slotPosition)
+  return previous.filter(exercise => exercise.exerciseId === exercises[slotPosition]?.exerciseId)
+    .length
 }
