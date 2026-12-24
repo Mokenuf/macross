@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { addDays, format, parseISO } from 'date-fns'
 import { enUS, es } from 'date-fns/locale'
 
 const dateFnsLocales = { es, en: enUS }
@@ -12,5 +12,10 @@ export function useFormatDate() {
     return format(new Date(date), pattern, { locale: dateFnsLocale })
   }
 
-  return { formatDate }
+  function formatWeekRange(start: string) {
+    const monday = parseISO(start)
+    return `${formatDate(monday, 'd MMM')} – ${formatDate(addDays(monday, 6), 'd MMM')}`
+  }
+
+  return { formatDate, formatWeekRange }
 }

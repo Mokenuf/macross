@@ -37,9 +37,7 @@ test('el dashboard sigue la fase del cliente hasta que hay que renovarla', async
     await open(trainerPage, '/')
     await expect(renewalRow(trainerPage)).toContainText('Terminada')
 
-    await renewalRow(trainerPage)
-      .getByRole('link', { name: /^Renovar/ })
-      .click()
+    await chooseAction(trainerPage, 'Renovar')
     await expect(trainerPage.getByLabel('Nombre')).toHaveValue(`${name} (copia)`)
   })
 
@@ -51,15 +49,18 @@ test('el dashboard sigue la fase del cliente hasta que hay que renovarla', async
 
     await open(trainerPage, '/')
     await expect(renewalRow(trainerPage)).toContainText('Sin fase')
-    await renewalRow(trainerPage)
-      .getByRole('link', { name: /^Crear fase/ })
-      .click()
+    await chooseAction(trainerPage, 'Crear fase')
     await trainerPage.getByRole('button', { name: 'Siguiente' }).click()
     await expect(trainerPage.getByRole('button', { name: 'Cliente', exact: true })).toContainText(
       CLIENT,
     )
   })
 })
+
+async function chooseAction(page: Page, name: string) {
+  await renewalRow(page).getByRole('button').click()
+  await page.getByRole('menuitem', { name }).click()
+}
 
 function renewalRow(page: Page) {
   return page.getByRole('listitem').filter({ hasText: CLIENT })

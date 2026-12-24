@@ -1,6 +1,7 @@
 {
   "nav": {
     "dashboard": "Dashboard",
+    "tracking": "Tracking",
     "routines": "Routines",
     "templates": "Templates",
     "catalog": "Catalogs",

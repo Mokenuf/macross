@@ -1,0 +1,13 @@
+{
+  "tracking": {
+    "title": "Seguimiento",
+    "subtitle": "Días entrenados sobre los pedidos, por semana",
+    "columns": {
+      "client": "Cliente",
+      "trainer": "Entrenador",
+      "routine": "Fase",
+      "current": "Esta semana"
+    },
+    "error": "No pudimos cargar el seguimiento. Probá recargar la página."
+  }
+}
