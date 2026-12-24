@@ -39,7 +39,7 @@
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "supabase": "^3.5.0",
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.14"
   },
   "lint-staged": {
     "*.{ts,vue,js}": [
