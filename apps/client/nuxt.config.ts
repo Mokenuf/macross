@@ -8,6 +8,8 @@ const isLocalDb = process.env.SUPABASE_URL?.includes('127.0.0.1')
 
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxtjs/supabase', '@nuxtjs/i18n', '@vite-pwa/nuxt', '@vueuse/nuxt'],
+  // El diseño es solo dark: sin esto, un device en modo claro pinta texto oscuro sobre fondo oscuro.
+  colorMode: { preference: 'dark', fallback: 'dark' },
   // viewport-fit=cover: sin esto env(safe-area-inset-*) devuelve 0 en iOS (nav bajo el home indicator)
   app: {
     head: {

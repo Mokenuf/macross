@@ -24,6 +24,8 @@ const isLocalDb = process.env.SUPABASE_URL?.includes('127.0.0.1')
 
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxtjs/supabase', '@vueuse/nuxt', '@nuxtjs/i18n'],
+  // El diseño es solo dark: sin esto, un device en modo claro pinta texto oscuro sobre fondo oscuro.
+  colorMode: { preference: 'dark', fallback: 'dark' },
   alias: {
     '@macross/shared': fileURLToPath(new URL('../../packages/shared', import.meta.url)),
     // sin esto las queries salen `any` en typecheck: el módulo solo mapea este alias en tsconfig.server.json

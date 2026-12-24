@@ -20,6 +20,8 @@ import {
   schemeForWeek,
   sessionSteps,
   weekBlocks,
+  exerciseOccurrence,
+  upNextBlock,
 } from '../../app/utils/workout-progress'
 
 const UUID = '00000000-0000-4000-8000-000000000000'
@@ -435,5 +437,47 @@ describe('pauseAfter', () => {
 
   it('después del último paso del día va el descanso', () => {
     expect(pauseAfter(steps.at(-1)!, null, 1)).toEqual({ kind: 'rest', seconds: 120 })
+  })
+})
+
+describe('upNextBlock', () => {
+  const a = exerciseWithWeeks([0])
+  const superset = makeBlock([exerciseWithWeeks([0]), exerciseWithWeeks([0])], { sets: 2 })
+  const single = makeBlock([a], { sets: 2 })
+  const steps = sessionSteps(makeDay(1, [single, superset]), 1)
+
+  it('entre series del mismo bloque no hay nada que preparar', () => {
+    expect(upNextBlock(single.id, steps[1]!)).toBeNull()
+  })
+
+  it('al pasar de bloque devuelve todos los ejercicios del que viene', () => {
+    expect(upNextBlock(single.id, steps[2]!)?.exercises).toHaveLength(2)
+  })
+
+  it('con el día terminado devuelve null', () => {
+    expect(upNextBlock(superset.id, null)).toBeNull()
+  })
+})
+
+describe('exerciseOccurrence', () => {
+  const heavy = exerciseWithWeeks([0])
+  const other = { ...exerciseWithWeeks([0]), exerciseId: uniqueId() }
+  const drop = exerciseWithWeeks([0])
+  const exercises = [heavy, other, drop]
+
+  it('la primera aparicion es la 0', () => {
+    expect(exerciseOccurrence(exercises, heavy.id)).toBe(0)
+  })
+
+  it('en un dropset la segunda es la 1, aunque haya otro ejercicio en el medio', () => {
+    expect(exerciseOccurrence(exercises, drop.id)).toBe(1)
+  })
+
+  it('otro ejercicio lleva su propia cuenta', () => {
+    expect(exerciseOccurrence(exercises, other.id)).toBe(0)
+  })
+
+  it('un slot que no está en la lista da 0', () => {
+    expect(exerciseOccurrence(exercises, uniqueId())).toBe(0)
   })
 })

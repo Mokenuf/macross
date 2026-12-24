@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TimerKind } from '@/composables/use-workout-timer'
+import type { UpNextItem } from '@/utils/workout-progress'
 
 interface TimerOverlayProps {
   kind: TimerKind
@@ -9,10 +10,20 @@ interface TimerOverlayProps {
   nextDetail?: string
   progress: number
   remaining: number
+  upNext?: UpNextItem[]
+  upNextTitle?: string
 }
 
-const { kind, nextDetail, nextLabel, nextName, progress, remaining } =
-  defineProps<TimerOverlayProps>()
+const {
+  kind,
+  nextDetail,
+  nextLabel,
+  nextName,
+  progress,
+  remaining,
+  upNext = [],
+  upNextTitle,
+} = defineProps<TimerOverlayProps>()
 
 interface TimerOverlayEmits {
   add: []
@@ -28,6 +39,8 @@ const countdown = computed(() => {
   const seconds = Math.ceil(remaining / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 })
+
+const hasUpNext = computed(() => kind === 'rest' && upNext.length > 0)
 
 const dashOffset = computed(() => RING_CIRCUMFERENCE * progress)
 
@@ -70,8 +83,13 @@ const RING_CIRCUMFERENCE = 395.84
         {{ kind === 'work' ? t('plan.work.title') : t('plan.rest.title') }}
       </p>
 
-      <div class="flex flex-1 flex-col justify-center">
-        <div class="relative mx-auto aspect-square w-full max-w-64">
+      <div class="flex min-h-0 flex-1 flex-col justify-center">
+        <div
+          :class="[
+            'relative mx-auto aspect-square w-full shrink-0',
+            hasUpNext ? 'max-w-40' : 'max-w-64',
+          ]"
+        >
           <svg class="size-full -rotate-90" viewBox="0 0 144 144">
             <circle
               class="stroke-macross-gray-700"
@@ -98,7 +116,8 @@ const RING_CIRCUMFERENCE = 395.84
               <!-- tabular-nums: sin esto el contador salta de ancho a cada dígito. -->
               <p
                 :class="[
-                  'font-logo text-macross-gold text-8xl leading-[0.8] tabular-nums',
+                  'font-logo text-macross-gold leading-[0.8] tabular-nums',
+                  hasUpNext ? 'text-5xl' : 'text-8xl',
                   isFinalCountdown ? 'animate-countdown-beat' : '',
                 ]"
               >
@@ -111,7 +130,21 @@ const RING_CIRCUMFERENCE = 395.84
           </div>
         </div>
 
-        <p v-if="kind === 'rest'" class="text-muted mt-10 text-center text-sm">
+        <template v-if="hasUpNext">
+          <p class="text-primary mt-8 text-xs font-semibold tracking-widest uppercase">
+            {{ upNextTitle }}
+          </p>
+          <ul class="mb-6 min-h-0 overflow-y-auto">
+            <UpNextExercise
+              v-for="item in upNext"
+              :key="item.exercise.id"
+              :exercise="item.exercise"
+              :session="item.session"
+            />
+          </ul>
+        </template>
+
+        <p v-else-if="kind === 'rest'" class="text-muted mt-10 text-center text-sm">
           {{ t('plan.rest.next') }}
           <span class="text-macross-primary-300 font-semibold">{{ nextLabel }}</span>
         </p>
