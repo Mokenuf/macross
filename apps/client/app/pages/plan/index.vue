@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RoutineDay } from '@macross/shared'
+import { isDayDone, isWeekDone } from '@macross/shared'
 
 const { t } = useI18n()
 

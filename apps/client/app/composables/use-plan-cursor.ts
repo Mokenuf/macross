@@ -1,3 +1,5 @@
+import { findPlanCursor, isDayDone } from '@macross/shared'
+
 export function usePlanCursor() {
   const { routine } = useGetActiveRoutine()
 

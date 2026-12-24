@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { RoutineExerciseScheme, WorkoutLog } from '@macross/shared'
-import { toVideoEmbed, UnitKinds } from '@macross/shared'
+import {
+  blockSchemeForWeek,
+  schemeForWeek,
+  toVideoEmbed,
+  UnitKinds,
+  weekBlocks,
+} from '@macross/shared'
 
 import type { SessionStep, UpNextItem } from '@/utils/workout-progress'
 

@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import type { RoutineBlock, RoutineExercise } from '@macross/shared'
+import {
+  blockSchemeForWeek,
+  completedSetCount,
+  isExerciseDone,
+  schemeForWeek,
+} from '@macross/shared'
 
 interface PlanExerciseRowProps {
   block: RoutineBlock

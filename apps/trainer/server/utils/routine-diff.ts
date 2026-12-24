@@ -1,4 +1,10 @@
 import type { UpdateRoutine, UpdateRoutineBlock, UpdateRoutineExercise } from '@macross/shared'
+import {
+  blockSchemeForWeek,
+  completedLogCount,
+  findPlanCursor,
+  schemeForWeek,
+} from '@macross/shared'
 
 export type OldLog = { completed: boolean; deletedAt?: string | null }
 
@@ -85,18 +91,6 @@ type SchemeRow = {
 // rango final primero, y de paso libera el rango para las filas nuevas.
 const TEMP_SORT_BASE = 1000
 
-function trainedSetCount(scheme: OldScheme) {
-  return (scheme.logs ?? []).filter(log => log.completed && !log.deletedAt).length
-}
-
-function oldSchemeForWeek(slot: OldSlot, week: number) {
-  return slot.schemes.find(scheme => scheme.weekNumber === week) ?? null
-}
-
-function oldBlockSchemeForWeek(block: OldBlock, week: number) {
-  return block.schemes.find(scheme => scheme.weekNumber === week) ?? null
-}
-
 function prescriptionForWeek(exercise: UpdateRoutineExercise, week: number) {
   return exercise.schemes.find(scheme => scheme.weekNumber === week) ?? null
 }
@@ -105,37 +99,10 @@ function roundsForWeek(block: UpdateRoutineBlock, week: number) {
   return block.schemes.find(scheme => scheme.weekNumber === week) ?? null
 }
 
-// Un ejercicio sin prescripción para esa semana no pertenece a esa semana: no la traba. Es lo que
-// deja que un ejercicio cambiado a mitad de fase arranque en la semana en curso sin volver
-// "incompletas" las semanas que el cliente ya cerró. Espejo de isDayDone en apps/client.
-function isOldDayDone(day: OldDay, week: number) {
-  const slots = day.blocks.flatMap(block => {
-    const rounds = oldBlockSchemeForWeek(block, week)
-    if (!rounds) return []
-
-    return block.exercises.flatMap(slot => {
-      const scheme = oldSchemeForWeek(slot, week)
-      return scheme ? [{ slot, scheme, sets: rounds.sets }] : []
-    })
-  })
-
-  if (!slots.length) return true
-
-  const required = slots.filter(({ slot }) => !slot.optional)
-
-  return (required.length ? required : slots).every(
-    ({ scheme, sets }) => trainedSetCount(scheme) >= sets,
-  )
-}
-
 // La semana en curso: la primera sin cerrar. Todo lo que se agregue o cambie arranca acá, para que
 // lo ya entrenado quede intacto. Sin logs da 1 (edición previa al arranque del cliente).
 export function findStartWeek(old: OldRoutineTree, weeks: number) {
-  for (let week = 1; week <= weeks; week++) {
-    if (!old.days.every(day => isOldDayDone(day, week))) return week
-  }
-
-  return weeks
+  return findPlanCursor({ days: old.days, weeks })?.week ?? weeks
 }
 
 export function diffRoutineTree(body: UpdateRoutine, old: OldRoutineTree, startWeek: number) {
@@ -197,8 +164,8 @@ export function diffRoutineTree(body: UpdateRoutine, old: OldRoutineTree, startW
       const trainedInWeek = (week: number) =>
         block.exercises.some(exercise => {
           const slot = exercise.id ? oldSlots.get(exercise.id) : undefined
-          const scheme = slot ? oldSchemeForWeek(slot, week) : null
-          return !!scheme && trainedSetCount(scheme) > 0
+          const scheme = slot ? schemeForWeek(slot, week) : null
+          return !!scheme && completedLogCount(scheme) > 0
         })
 
       for (let week = 1; week <= body.weeks; week++) {
@@ -221,7 +188,7 @@ export function diffRoutineTree(body: UpdateRoutine, old: OldRoutineTree, startW
         }
 
         if (week < startWeek) continue
-        const oldRounds = oldBlockSchemeForWeek(existingBlock, week)
+        const oldRounds = blockSchemeForWeek(existingBlock, week)
         if (oldRounds && trainedInWeek(week)) continue
 
         if (oldRounds) blockSchemeUpdates.push({ ...values, id: oldRounds.id })
@@ -279,10 +246,10 @@ export function diffRoutineTree(body: UpdateRoutine, old: OldRoutineTree, startW
           // pasa, la scheme vieja queda como está: sostiene workout_logs y no se puede borrar.
           if (!prescription) continue
 
-          const scheme = oldSchemeForWeek(existing, week)
+          const scheme = schemeForWeek(existing, week)
           // Lo ya entrenado no se toca, y se decide por celda y no por semana: con el picker de /plan
           // el cliente puede registrar series en cualquier semana, no solo en la que va transitando.
-          if (scheme && trainedSetCount(scheme) > 0) continue
+          if (scheme && completedLogCount(scheme) > 0) continue
           const values = {
             routine_exercise_id: existing.id,
             week_number: week,
