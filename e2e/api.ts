@@ -31,11 +31,11 @@ async function exerciseId(request: APIRequestContext, exercise: E2EExercise) {
 }
 
 // Precondición, no lo que se prueba: el wizard ya lo recorre el loop. Activa en el cliente e2e,
-// 1 día, un single con una serie por semana.
+// 1 día, una serie por semana. Un bloque por lista: con un ejercicio es un single, con más, superserie.
 export async function createActiveRoutine(
   request: APIRequestContext,
   name: string,
-  exercise: E2EExercise,
+  blocks: E2EExercise[][],
   reps: string,
 ) {
   const payload: CreateRoutine = {
@@ -47,19 +47,19 @@ export async function createActiveRoutine(
     activate: true,
     days: [
       {
-        blocks: [
-          {
-            type: 'single',
+        blocks: await Promise.all(
+          blocks.map(async exercises => ({
+            type: exercises.length > 1 ? ('superset' as const) : ('single' as const),
             schemes: WEEKS.map(weekNumber => ({ weekNumber, sets: 1, restSeconds: 60 })),
-            exercises: [
-              {
+            exercises: await Promise.all(
+              exercises.map(async exercise => ({
                 exerciseId: await exerciseId(request, exercise),
                 optional: false,
                 schemes: WEEKS.map(weekNumber => ({ weekNumber, reps })),
-              },
-            ],
-          },
-        ],
+              })),
+            ),
+          })),
+        ),
       },
     ],
   }
@@ -84,7 +84,7 @@ export function firstExerciseSchemes(routine: Routine): RoutineExerciseScheme[] 
 export async function logCompletedSet(
   clientRequest: APIRequestContext,
   routineExerciseSchemeId: string,
-  weightKg: number,
+  weightKg?: number,
 ) {
   const response = await clientRequest.post(`${CLIENT_URL}/api/workout-logs`, {
     data: { routineExerciseSchemeId, setNumber: 1, weightKg, actualReps: 10, completed: true },

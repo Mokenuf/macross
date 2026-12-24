@@ -86,6 +86,8 @@ test('el trainer arma una fase y el cliente la ejecuta', async ({ clientPage, tr
     await logSet(clientPage, () => completeSet(clientPage))
 
     await expect(clientPage.getByText('Descanso', { exact: true })).toBeVisible()
+    // La ronda que sigue es del mismo bloque: no hay nada que preparar.
+    await expect(clientPage.getByText(/^Prepará/)).toBeHidden()
     await clientPage.clock.runFor(REST_SECONDS * 1000)
   })
 
