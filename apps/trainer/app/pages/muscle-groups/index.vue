@@ -26,7 +26,6 @@ const filterConfig = computed<Filter[]>(() => [
     key: 'search',
     label: t('filters.search'),
     placeholder: t('muscle-groups.filters.placeholder'),
-    debounce: 300,
   },
 ])
 

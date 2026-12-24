@@ -18,6 +18,7 @@ const namespaces = [
   'trainers',
   'routines',
   'templates',
+  'tracking',
 ]
 
 const isLocalDb = process.env.SUPABASE_URL?.includes('127.0.0.1')

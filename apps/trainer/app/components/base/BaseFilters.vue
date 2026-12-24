@@ -55,14 +55,10 @@ function syncDraft() {
 
 function onSearchChange(filter: Filter, value: FilterValue | undefined | null) {
   if (value === undefined || value === null) return
-  if (filter.type === 'search' && filter.debounce) {
-    clearTimeout(debounceTimers[filter.key])
-    debounceTimers[filter.key] = setTimeout(() => {
-      emit('update:filters', { key: filter.key, value })
-    }, filter.debounce)
-  } else {
+  clearTimeout(debounceTimers[filter.key])
+  debounceTimers[filter.key] = setTimeout(() => {
     emit('update:filters', { key: filter.key, value })
-  }
+  }, SEARCH_DEBOUNCE_MS)
 }
 
 // value es `unknown`: el model-value de USelectMenu es AcceptableValue (incluye bigint/boolean),
@@ -118,6 +114,9 @@ function clearFilters() {
 }
 
 syncDraft()
+
+// Con 300 ms buscaba entre tecla y tecla de quien escribe sin apuro.
+const SEARCH_DEBOUNCE_MS = 500
 </script>
 
 <template>

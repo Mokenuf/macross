@@ -1,21 +1,13 @@
 <script setup lang="ts">
-import type { AdherenceWeek } from '@macross/shared'
-import { addDays, parseISO } from 'date-fns'
-
 interface ClientAdherenceProps {
   nanoId: string
 }
 
 const { nanoId } = defineProps<ClientAdherenceProps>()
 
-const { formatDate } = useFormatDate()
+const { formatWeekRange } = useFormatDate()
 const { error, loading, phases } = useGetClientAdherence(nanoId)
 const { t } = useI18n()
-
-function weekRange(week: AdherenceWeek) {
-  const start = parseISO(week.start)
-  return `${formatDate(start, 'd MMM')} – ${formatDate(addDays(start, 6), 'd MMM')}`
-}
 </script>
 
 <template>
@@ -56,7 +48,7 @@ function weekRange(week: AdherenceWeek) {
             :key="week.start"
             class="bg-elevated rounded-md px-3 py-2"
           >
-            <p class="text-dimmed text-xs">{{ weekRange(week) }}</p>
+            <p class="text-dimmed text-xs">{{ formatWeekRange(week.start) }}</p>
             <p
               class="text-sm font-semibold tabular-nums"
               :class="week.trainedDays >= phase.daysPerWeek ? 'text-success' : 'text-default'"

@@ -35,6 +35,11 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     to: '/',
   },
   {
+    label: t('nav.tracking'),
+    icon: 'i-lucide-calendar-check',
+    to: '/tracking',
+  },
+  {
     label: t('nav.routines'),
     icon: 'i-lucide-clipboard-list',
     to: '/routines',
