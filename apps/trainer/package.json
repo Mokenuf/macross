@@ -15,11 +15,11 @@
   },
   "dependencies": {
     "@iconify-json/circle-flags": "^1.2.15",
-    "@iconify-json/lucide": "^1.2.167",
+    "@iconify-json/lucide": "^1.2.168",
     "@macross/shared": "workspace:*",
     "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
-    "@nuxtjs/supabase": "^2.1.0",
+    "@nuxtjs/supabase": "^2.2.0",
     "@t3-oss/env-nuxt": "^0.13.11",
     "@vueuse/core": "^15.1.0",
     "@vueuse/integrations": "^15.1.0",
@@ -37,7 +37,7 @@
     "cross-env": "^10.1.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.3"
+    "vue-tsc": "^3.4.4"
   },
   "engines": {
     "node": "26.x"
