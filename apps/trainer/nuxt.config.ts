@@ -54,6 +54,10 @@ export default defineNuxtConfig({
   icon: {
     clientBundle: { scan: true },
   },
+  // Todo está detrás del login. No sumar un Disallow en robots.txt: sin poder entrar, Google no ve el noindex.
+  routeRules: {
+    '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+  },
   // Nuxt solo incluye test/nuxt/ en su contexto de TS; sin esto los unit tests no los ve `nuxt typecheck`
   typescript: {
     tsConfig: {

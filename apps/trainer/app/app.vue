@@ -4,7 +4,7 @@ import * as locales from '@nuxt/ui/locale'
 const { locale } = useI18n()
 
 useHead({
-  titleTemplate: '%s | Macros for progress',
+  titleTemplate: '%s | Macros for Progress',
 })
 </script>
 
