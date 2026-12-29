@@ -37,7 +37,7 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
-      - name: Smoke test (el server arranca y responde)
+      - name: Smoke test (el server arranca, responde y manda noindex)
         env:
           PORT: 3000
         run: |
@@ -52,6 +52,7 @@ jobs:
               if [ -n "$code" ] && [ "$code" != "000" ]; then break; fi
               sleep 1
             done
+            robots=$(curl -s -o /dev/null -w '%header{x-robots-tag}' "http://127.0.0.1:$PORT/auth/login" || true)
 
             kill "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true
@@ -61,7 +62,14 @@ jobs:
               cat "$log"
               exit 1
             fi
-            echo "$app OK (HTTP $code)"
+            case "$robots" in
+              *noindex*) ;;
+              *)
+                echo "::error::$app no manda X-Robots-Tag: noindex — ¿se borró el routeRules del nuxt.config?"
+                exit 1
+                ;;
+            esac
+            echo "$app OK (HTTP $code, X-Robots-Tag: $robots)"
           done
       - name: PWA del client (el HTML referencia el manifest)
         env:
